@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d2a">
+<title>Кот на крышах</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0d2a; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; touch-action: none; }
+  #mute {
+    position: fixed; z-index: 2;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    width: 48px; height: 48px; padding: 0; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35); background: rgba(10,12,40,.6);
+    cursor: pointer; touch-action: manipulation;
+  }
+  #mute svg { width: 26px; height: 26px; display: block; margin: auto; }
+  #mute .off, #mute.muted .on { display: none; }
+  #mute.muted .off { display: inline; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Игра: кот бежит по крышам"></canvas>
+<button id="mute" type="button" tabindex="-1" aria-label="Выключить звук" title="Звук (клавиша M)">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/>
+    <path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/>
+    <path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>
+  </svg>
+</button>
+
+<script>
+'use strict';
+
+/* ---------- Настройки ---------- */
+const GRAVITY = 2200;
+const JUMP_V = 760;
+const DOUBLE_V = 660;
+const START_SPEED = 340;
+const SPEED_STEP = 28;          // прибавка каждые SPEED_EVERY секунд
+const SPEED_EVERY = 15;
+const MAX_SPEED = 700;          // дальше уже не среагировать
+const CAT_X = 150;
+const STEP = 1 / 120;           // фиксированный шаг физики
+const HITSTOP = 0.14;           // замирание при столкновении
+const SHAKE_TIME = 0.35;
+const RESTART_DELAY = 0.45;     // чтобы не перезапустить случайно тем же касанием
+
+/* ---------- Хранилище (может быть запрещено браузером) ---------- */
+function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function save(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* играем без сохранения */ } }
+
+/* ---------- Экран ---------- */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let scale = 1, viewW = 960, viewH = 540, roofY = 420, dpr = 1;
+let stars = [], layers = [];
+
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+function resize() {
+  const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  // всегда видно минимум 760 x 440 игровых единиц — и на телефоне, и на компьютере
+  scale = Math.min(w / 760, h / 440);
+  viewW = w / scale;
+  viewH = h / scale;
+  roofY = Math.round(viewH - Math.max(100, viewH * 0.24));
+  stars = [];
+  const count = Math.min(220, Math.round(viewW * roofY / 5500));
+  for (let i = 0; i < count; i++) {
+    stars.push({ x: Math.random() * viewW, y: Math.random() * roofY * 0.8, r: rand(0.5, 1.8), p: rand(0, 6.28) });
+  }
+}
+
+function makeLayer(speed, color, minH, maxH, winColor, lift) {
+  const list = [];
+  let x = 0;
+  while (x < 1800) {
+    const w = rand(70, 150), h = rand(minH, maxH), wins = [];
+    for (let wy = 16; wy < h - 12; wy += 24) {
+      for (let wx = 10; wx < w - 14; wx += 20) {
+        if (Math.random() < 0.22) wins.push({ x: wx, y: wy });
+      }
+    }
+    list.push({ x, w, h, wins, spire: Math.random() < 0.25 });
+    x += w + rand(2, 14);
+  }
+  return { speed, color, winColor, lift, list, width: x };
+}
+
+/* ---------- Звук (генерируется на лету) ---------- */
+let audio = null;
+let muted = load('cat_muted') === '1';
+const muteBtn = document.getElementById('mute');
+
+function unlockAudio() {
+  if (muted) return;
+  try {
+    if (!audio) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audio = new AC();
+    }
+    if (audio.state !== 'running') {
+      const p = audio.resume();
+      if (p && p.catch) p.catch(function () {});
+    }
+  } catch (e) { audio = null; }
+}
+
+function tone(from, to, dur, type, vol, delay) {
+  if (muted || !audio) return;
+  try {
+    const t = audio.currentTime + (delay || 0);
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  } catch (e) { /* звук не обязателен */ }
+}
+
+const sfx = {
+  jump:   () => tone(280, 520, 0.12, 'triangle', 0.12),
+  double: () => tone(420, 840, 0.13, 'triangle', 0.12),
+  fish:   () => { tone(880, 880, 0.07, 'square', 0.07); tone(1320, 1320, 0.11, 'square', 0.07, 0.06); },
+  hit:    () => { tone(200, 45, 0.35, 'sawtooth', 0.22); tone(90, 40, 0.25, 'square', 0.15); },
+  speed:  () => { tone(523, 523, 0.08, 'triangle', 0.1); tone(784, 784, 0.14, 'triangle', 0.1, 0.09); }
+};
+
+function setMuted(value) {
+  muted = value;
+  save('cat_muted', muted ? '1' : '0');
+  muteBtn.classList.toggle('muted', muted);
+  muteBtn.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
+}
+
+/* ---------- Состояние игры ---------- */
+let state = 'menu';             // menu | play | paused | hit | over
+let cat, obstacles, fishes, particles, texts;
+let speed, playTime, level, score, distance, spawnLeft, deathTime, isRecord;
+let best = Math.max(0, parseInt(load('cat_best'), 10) || 0);
+let clock = 0;
+
+function reset() {
+  cat = { y: 0, vy: 0, jumps: 0, buffer: 0, squash: 0, run: 0 };   // y — высота над крышей
+  obstacles = [];
+  fishes = [];
+  particles = [];
+  texts = [];
+  speed = START_SPEED;
+  playTime = 0;
+  level = 0;
+  score = 0;
+  distance = 0;
+  spawnLeft = 0;
+  deathTime = 0;
+  isRecord = false;
+}
+
+function start() {
+  reset();
+  state = 'play';
+  // первое препятствие — не сразу, сначала дорожка из рыбок
+  spawnLeft = 520;
+  for (let i = 0; i < 4; i++) addFish(CAT_X + 260 + i * 48, 28);
+}
+
+function addFish(x, h) { fishes.push({ x, h, p: rand(0, 6.28) }); }
+
+/* Препятствие + рыбки. x — левый край. */
+function spawn() {
+  const x = viewW + 60;
+  let o;
+  if (Math.random() < 0.55) {
+    o = { type: 'pipe', x, w: rand(34, 58), h: rand(40, 76) };
+  } else {
+    o = { type: 'antenna', x, w: 30, h: rand(70, 104) };
+  }
+  obstacles.push(o);
+
+  // расстояние до следующего: прыжок + время на реакцию
+  const gap = speed * rand(1.05, 1.5) + 90;
+  spawnLeft = gap;
+
+  const roll = Math.random();
+  if (roll < 0.45) {
+    // дуга над препятствием
+    const mid = x + o.w / 2, dx = speed * 0.11;
+    addFish(mid - dx, o.h + 45);
+    addFish(mid, o.h + 66);
+    addFish(mid + dx, o.h + 45);
+  } else if (roll < 0.75) {
+    // дорожка после препятствия, до следующего
+    const from = x + o.w + speed * 0.45;
+    for (let i = 0; i < 3; i++) addFish(from + i * 46, 28);
+  } else if (roll < 0.9) {
+    // высокая рыбка — для двойного прыжка
+    addFish(x + o.w / 2, rand(175, 200));
+  }
+}
+
+/* ---------- Управление ---------- */
+function press() {
+  unlockAudio();
+  if (state === 'menu') { start(); return; }
+  if (state === 'paused') { state = 'play'; return; }
+  if (state === 'over') {
+    if (deathTime >= RESTART_DELAY) start();
+    return;
+  }
+  if (state !== 'play') return;
+  if (!tryJump()) cat.buffer = 0.11;   // нажали чуть раньше приземления — запомним
+}
+
+function tryJump() {
+  if (cat.jumps === 0 && cat.y <= 0) {
+    cat.vy = JUMP_V;
+    cat.jumps = 1;
+    cat.squash = -0.6;
+    dust(6);
+    sfx.jump();
+    return true;
+  }
+  if (cat.jumps < 2) {
+    cat.vy = DOUBLE_V;
+    cat.jumps = 2;
+    cat.squash = -0.5;
+    for (let i = 0; i < 10; i++) {
+      particles.push({ x: CAT_X + rand(-20, 20), y: roofY - cat.y, vx: rand(-90, 90), vy: rand(20, 130), g: 0, life: 0.35, max: 0.35, r: rand(2, 4), color: '150,220,255' });
+    }
+    sfx.double();
+    return true;
+  }
+  return false;
+}
+
+window.addEventListener('pointerdown', function (e) {
+  if (e.target === muteBtn || muteBtn.contains(e.target)) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  press();
+}, { passive: false });
+
+window.addEventListener('keydown', function (e) {
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    if (!e.repeat) press();
+  } else if (e.code === 'KeyM' && !e.repeat) {
+    setMuted(!muted);
+    unlockAudio();
+  }
+});
+
+muteBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); });
+muteBtn.addEventListener('click', function (e) { e.stopPropagation(); setMuted(!muted); unlockAudio(); });
+// iPhone разрешает включить звук только после отпускания пальца
+window.addEventListener('pointerup', unlockAudio);
+window.addEventListener('touchend', unlockAudio);
+window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+window.addEventListener('resize', function () {
+  const oldRoof = roofY, oldW = viewW;
+  resize();
+  // при повороте телефона частицы остаются на крыше, а уже летящие объекты не меняются
+  for (const p of particles) p.y += roofY - oldRoof;
+  for (const t of texts) t.y += roofY - oldRoof;
+  // поворот экрана во время забега — пауза, чтобы не врезаться
+  if (state === 'play' && Math.abs(viewW - oldW) > 120) state = 'paused';
+});
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden && state === 'play') state = 'paused';
+});
+
+/* ---------- Логика ---------- */
+function dust(n) {
+  for (let i = 0; i < n; i++) {
+    particles.push({ x: CAT_X + rand(-26, 22), y: roofY - 2, vx: rand(-150, 50), vy: rand(-90, -15), g: 260, life: 0.45, max: 0.45, r: rand(3, 7), color: '190,185,215' });
+  }
+}
+
+function hits(o) {
+  // хитбокс кота чуть меньше рисунка — так честнее
+  const left = CAT_X - 20, right = CAT_X + 22, bottom = cat.y + 4;
+  const inset = o.type === 'antenna' ? 8 : 3;
+  return right > o.x + inset && left < o.x + o.w - inset && bottom < o.h - 3;
+}
+
+function update(dt) {
+  if (state === 'paused') return;
+  if (!(state === 'hit' && deathTime < HITSTOP)) clock += dt;   // при ударе замирает всё
+
+  if (state === 'hit') {
+    deathTime += dt;
+    if (deathTime >= HITSTOP + SHAKE_TIME) state = 'over';
+    if (deathTime >= HITSTOP) updateEffects(dt);
+    return;
+  }
+  if (state === 'over') { deathTime += dt; updateEffects(dt); return; }
+  if (state === 'menu') { cat.run += dt * 6; return; }
+
+  playTime += dt;
+  const newLevel = Math.floor(playTime / SPEED_EVERY);
+  if (newLevel > level) {
+    level = newLevel;
+    if (speed < MAX_SPEED) {
+      speed = Math.min(MAX_SPEED, speed + SPEED_STEP);
+      texts.push({ x: viewW / 2, y: roofY - 250, text: 'Быстрее!', life: 1.2, max: 1.2, size: 34, color: '255,214,90' });
+      sfx.speed();
+    }
+  }
+
+  const move = speed * dt;
+  distance += move;
+  cat.run += dt * speed / 26;
+
+  // прыжок
+  const airborne = cat.y > 0 || cat.vy > 0;
+  if (airborne) {
+    cat.vy -= GRAVITY * dt;
+    cat.y += cat.vy * dt;
+    if (cat.y <= 0) {          // приземление
+      cat.y = 0;
+      cat.vy = 0;
+      cat.jumps = 0;
+      cat.squash = 1;
+      dust(12);
+      if (cat.buffer > 0) { cat.buffer = 0; tryJump(); }
+    }
+  }
+  cat.buffer = Math.max(0, cat.buffer - dt);
+  cat.squash *= Math.pow(0.0004, dt);
+
+  spawnLeft -= move;
+  if (spawnLeft <= 0) spawn();
+
+  for (const o of obstacles) o.x -= move;
+  for (const f of fishes) f.x -= move;
+
+  // рыбки
+  const cy = cat.y + 26;
+  for (let i = fishes.length - 1; i >= 0; i--) {
+    const f = fishes[i];
+    if (Math.abs(f.x - CAT_X) < 36 && Math.abs(f.h - cy) < 36) {
+      fishes.splice(i, 1);
+      collect(f);
+    } else if (f.x < -40) {
+      fishes.splice(i, 1);
+    }
+  }
+
+  updateEffects(dt);
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    if (hits(obstacles[i])) { crash(); return; }
+    if (obstacles[i].x + obstacles[i].w < -40) obstacles.splice(i, 1);
+  }
+}
+
+function collect(f) {
+  score += 10;
+  const x = f.x, y = roofY - f.h;
+  particles.push({ x, y, vx: 0, vy: 0, g: 0, life: 0.22, max: 0.22, r: 46, color: '255,245,190', flash: true });
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    particles.push({ x, y, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, g: 0, life: 0.35, max: 0.35, r: 3, color: '255,220,100' });
+  }
+  texts.push({ x, y: y - 20, text: '+10', life: 0.6, max: 0.6, size: 22, color: '255,230,130' });
+  sfx.fish();
+}
+
+function crash() {
+  state = 'hit';
+  deathTime = 0;
+  if (score > best) {
+    best = score;
+    isRecord = true;
+    save('cat_best', String(best));
+  }
+  sfx.hit();
+  if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { /* не везде разрешено */ } }
+}
+
+function updateEffects(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    p.vy += p.g * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+  for (let i = texts.length - 1; i >= 0; i--) {
+    const t = texts[i];
+    t.life -= dt;
+    t.y -= 40 * dt;
+    if (t.life <= 0) texts.splice(i, 1);
+  }
+}
+
+/* ---------- Отрисовка ---------- */
+function rect(x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+function circle(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+function ellipse(x, y, rx, ry, color, rot) { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); ctx.fill(); }
+function poly(points, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+  ctx.closePath();
+  ctx.fill();
+}
+function line(x1, y1, x2, y2, color, width) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+function label(text, x, y, size, color, align) {
+  ctx.font = '800 ' + size + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.textAlign = align || 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(3, size / 7);
+  ctx.strokeStyle = 'rgba(8,8,30,.75)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function drawSky() {
+  const g = ctx.createLinearGradient(0, 0, 0, roofY);
+  g.addColorStop(0, '#080a24');
+  g.addColorStop(0.65, '#1c1b52');
+  g.addColorStop(1, '#5a3470');
+  ctx.fillStyle = g;
+  ctx.fillRect(-20, -20, viewW + 40, viewH + 40);
+
+  for (const s of stars) {
+    ctx.globalAlpha = 0.45 + 0.45 * Math.sin(clock * 2 + s.p);
+    rect(s.x, s.y, s.r, s.r, '#fff');
+  }
+  ctx.globalAlpha = 1;
+
+  const mx = viewW * 0.76, my = Math.max(90, roofY * 0.22);
+  const glow = ctx.createRadialGradient(mx, my, 20, mx, my, 150);
+  glow.addColorStop(0, 'rgba(255,240,200,.4)');
+  glow.addColorStop(1, 'rgba(255,240,200,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(mx - 150, my - 150, 300, 300);
+  circle(mx, my, 38, '#fff3cf');
+  circle(mx - 12, my - 8, 8, '#eeddb0');
+  circle(mx + 14, my + 10, 6, '#eeddb0');
+  circle(mx + 6, my - 18, 4, '#eeddb0');
+}
+
+function drawLayers() {
+  for (const L of layers) {
+    const shift = (distance * L.speed) % L.width;
+    const base = roofY - L.lift;
+    for (let start = -shift; start < viewW + 20; start += L.width) {
+      for (const b of L.list) {
+        const x = start + b.x;
+        if (x > viewW + 20 || x + b.w < -20) continue;
+        const top = base - b.h;
+        rect(x, top, b.w, viewH - top + 20, L.color);
+        if (b.spire) rect(x + b.w / 2 - 2, top - 24, 4, 24, L.color);
+        ctx.fillStyle = L.winColor;
+        for (const w of b.wins) ctx.fillRect(x + w.x, top + w.y, 8, 11);
+      }
+    }
+  }
+}
+
+function drawRoof() {
+  rect(-20, roofY, viewW + 40, viewH - roofY + 20, '#2a2140');
+  const W = 320;
+  const shift = distance % (W * 2);
+  for (let i = -1; i * W - shift < viewW + W; i++) {
+    const x = i * W - shift;
+    const odd = Math.abs(i % 2) === 1;
+    rect(x, roofY, W - 8, viewH - roofY + 20, odd ? '#332750' : '#2d2a52');
+    rect(x + W - 8, roofY + 14, 8, viewH - roofY + 20, '#141028');
+    for (let wy = roofY + 34; wy < viewH; wy += 52) {
+      for (let k = 0; k < 5; k++) {
+        const lit = ((k * 7 + Math.round(wy - roofY) + (odd ? 3 : 0)) % 5) === 0;
+        rect(x + 24 + k * 58, wy, 26, 30, lit ? '#ffcf6a' : '#1b1736');
+        rect(x + 36 + k * 58, wy, 2, 30, '#2a2140');
+      }
+    }
+  }
+  // карниз
+  rect(-20, roofY, viewW + 40, 14, '#6d5a94');
+  rect(-20, roofY, viewW + 40, 4, '#a993d6');
+  const tile = distance % 40;
+  for (let x = -tile; x < viewW + 20; x += 40) rect(x, roofY + 4, 2, 10, '#4a3b6c');
+}
+
+function drawObstacle(o) {
+  const top = roofY - o.h;
+  if (o.type === 'pipe') {
+    rect(o.x, top, o.w, o.h, '#a34a4f');
+    ctx.fillStyle = '#7e3440';
+    for (let y = top + 12, row = 0; y < roofY; y += 12, row++) {
+      ctx.fillRect(o.x, y, o.w, 2);
+      for (let x = o.x + (row % 2 ? 10 : 20); x < o.x + o.w - 2; x += 22) ctx.fillRect(x, y - 10, 2, 10);
+    }
+    rect(o.x + o.w - 7, top, 7, o.h, 'rgba(0,0,0,.25)');
+    rect(o.x - 4, top, o.w + 8, 10, '#d9806f');
+    for (let i = 0; i < 3; i++) {
+      const t = (clock * 0.7 + i / 3) % 1;
+      circle(o.x + o.w / 2 + Math.sin(t * 5 + i) * 6 - t * 26, top - 6 - t * 34, 5 + t * 9, 'rgba(200,190,220,' + (0.28 * (1 - t)).toFixed(3) + ')');
+    }
+  } else {
+    const c = o.x + o.w / 2;
+    line(c - 14, roofY, c, top + 22, '#7c86b8', 3);
+    line(c + 14, roofY, c, top + 22, '#7c86b8', 3);
+    line(c, roofY, c, top + 4, '#dce4ff', 5);
+    line(c - 14, top + 16, c + 14, top + 16, '#dce4ff', 4);
+    line(c - 11, top + 30, c + 11, top + 30, '#dce4ff', 4);
+    line(c - 8, top + 44, c + 8, top + 44, '#dce4ff', 4);
+    const on = Math.sin(clock * 8 + o.h) > 0;
+    if (on) circle(c, top + 3, 11, 'rgba(255,70,90,.3)');
+    circle(c, top + 3, 5, on ? '#ff4d66' : '#8c2a3c');
+  }
+}
+
+function drawFish(f) {
+  const x = f.x, y = roofY - f.h + Math.sin(clock * 5 + f.p) * 3;
+  circle(x, y, 19, 'rgba(120,230,255,.16)');
+  ellipse(x - 3, y, 13, 8, '#6fe3f5');
+  poly([x + 7, y, x + 18, y - 8, x + 18, y + 8], '#43b8e0');
+  ellipse(x - 2, y + 3, 8, 3, '#c7f7ff');
+  circle(x - 9, y - 2, 2, '#10243f');
+}
+
+function drawCat() {
+  const dead = state === 'hit' || state === 'over';
+  const air = cat.y > 0;
+  const fur = '#ff9d42', dark = '#d9701f', light = '#ffe2bd';
+
+  // тень
+  const sh = Math.max(0.3, 1 - cat.y / 260);
+  ellipse(CAT_X, roofY + 3, 30 * sh, 5 * sh, 'rgba(0,0,0,.35)');
+
+  ctx.save();
+  ctx.translate(CAT_X, roofY - cat.y);
+  // сплющивание при приземлении (+) и вытягивание при прыжке (-)
+  ctx.scale(1 + cat.squash * 0.28, 1 - cat.squash * 0.28);
+  if (air && !dead) ctx.rotate(Math.max(-0.22, Math.min(0.22, -cat.vy / 3200)));
+
+  // хвост
+  const wag = Math.sin(dead ? 0 : cat.run * 0.7) * 7;
+  ctx.strokeStyle = fur;
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-22, -24);
+  ctx.quadraticCurveTo(-48, -22 + wag, -44, -50 + wag);
+  ctx.stroke();
+
+  // лапы
+  for (let i = 0; i < 4; i++) {
+    const hip = i < 2 ? -15 : 13;
+    let fx, fy;
+    if (air) { fx = hip + (i < 2 ? -12 : 13); fy = -6; }
+    else {
+      const phase = cat.run + i * 1.7;
+      fx = hip + Math.cos(phase) * 9;
+      fy = -2 - Math.max(0, Math.sin(phase)) * 7;
+    }
+    line(hip, -18, fx, fy, i % 2 ? fur : dark, 7);
+  }
+
+  // тело
+  ellipse(-3, -25, 26, 16, fur);
+  ellipse(0, -19, 17, 8, light);
+  line(-14, -39, -11, -31, dark, 4);
+  line(-4, -41, -2, -32, dark, 4);
+  line(6, -39, 6, -32, dark, 4);
+
+  // голова
+  circle(19, -39, 15, fur);
+  poly([7, -47, 8, -63, 19, -53], fur);
+  poly([21, -53, 32, -62, 32, -45], fur);
+  poly([10, -50, 10, -58, 16, -52], '#ff7f8e');
+  poly([24, -52, 30, -57, 29, -48], '#ff7f8e');
+  ellipse(24, -34, 9, 6, light);
+  if (dead) {
+    for (const ex of [16, 28]) {
+      line(ex - 3, -45, ex + 3, -39, '#2a1630', 2);
+      line(ex + 3, -45, ex - 3, -39, '#2a1630', 2);
+    }
+  } else {
+    ellipse(16, -42, 3, 4, '#1d1430');
+    ellipse(27, -42, 3, 4, '#1d1430');
+    circle(17, -43, 1.2, '#fff');
+    circle(28, -43, 1.2, '#fff');
+  }
+  circle(27, -36, 2, '#e4556b');
+  line(29, -34, 42, -37, 'rgba(255,255,255,.8)', 1);
+  line(29, -32, 42, -30, 'rgba(255,255,255,.8)', 1);
+
+  // красный шарфик
+  line(10, -30, 24, -25, '#e83f5b', 6);
+  poly([10, -30, -6, -30 + wag * 0.5, -4, -22 + wag * 0.5], '#e83f5b');
+  ctx.restore();
+}
+
+function drawEffects() {
+  for (const p of particles) {
+    const a = Math.max(0, p.life / p.max);
+    if (p.flash) {
+      circle(p.x, p.y, p.r * (1.2 - a * 0.7), 'rgba(' + p.color + ',' + (a * 0.85).toFixed(3) + ')');
+    } else {
+      circle(p.x, p.y, p.r * (0.4 + a * 0.6), 'rgba(' + p.color + ',' + a.toFixed(3) + ')');
+    }
+  }
+  for (const t of texts) {
+    ctx.globalAlpha = Math.min(1, t.life / t.max * 2);
+    label(t.text, t.x, t.y, t.size, 'rgb(' + t.color + ')');
+    ctx.globalAlpha = 1;
+  }
+}
+
+function panel(cx, cy, w, h) {
+  const r = 22, x = cx - w / 2, y = cy - h / 2;
+  ctx.fillStyle = 'rgba(12,12,40,.86)';
+  ctx.strokeStyle = 'rgba(180,160,255,.55)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawUI() {
+  const cx = viewW / 2;
+  // на компьютере и телефоне очки одного размера в пикселях
+  const u = Math.max(1, 0.85 / scale);
+  if (state !== 'menu') {
+    label('Очки: ' + score, 16 * u, 26 * u, 26 * u, '#fff', 'left');
+    label('Рекорд: ' + Math.max(best, score), 16 * u, 56 * u, 17 * u, '#ffd65a', 'left');
+  }
+
+  const cy = Math.max(170, roofY * 0.48);
+  // на узком экране телефона окно увеличивается, чтобы текст читался
+  const m = Math.max(1, Math.min(0.75 / scale, viewW * 0.94 / 540, cy / 135));
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(m, m);
+  ctx.translate(-cx, -cy);
+  if (state === 'menu') {
+    panel(cx, cy, 540, 250);
+    label('Кот на крышах', cx, cy - 76, 52, '#ffb057');
+    label('Коснись или нажми пробел', cx, cy - 12, 28, '#fff');
+    label('Ещё раз в воздухе — двойной прыжок', cx, cy + 34, 22, '#bcd4ff');
+    label(best > 0 ? 'Рекорд: ' + best : 'Собирай рыбок: по 10 очков', cx, cy + 82, 23, '#ffd65a');
+  } else if (state === 'over') {
+    panel(cx, cy, 460, 250);
+    label('Бум!', cx, cy - 76, 52, '#ff7a8a');
+    label('Очки: ' + score, cx, cy - 16, 34, '#fff');
+    label(isRecord ? 'Новый рекорд!' : 'Рекорд: ' + best, cx, cy + 30, 25, '#ffd65a');
+    if (deathTime >= RESTART_DELAY) {
+      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(clock * 6);
+      label('Коснись — ещё раз', cx, cy + 84, 28, '#9ff0ff');
+      ctx.globalAlpha = 1;
+    }
+  } else if (state === 'paused') {
+    panel(cx, cy, 460, 150);
+    label('Пауза', cx, cy - 26, 44, '#fff');
+    label('Коснись, чтобы продолжить', cx, cy + 32, 24, '#9ff0ff');
+  }
+  ctx.restore();
+}
+
+function render() {
+  const k = scale * dpr;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+
+  ctx.save();
+  if (state === 'hit' && deathTime >= HITSTOP) {
+    const power = 14 * Math.max(0, 1 - (deathTime - HITSTOP) / SHAKE_TIME);
+    ctx.translate(rand(-power, power), rand(-power, power));
+  }
+  drawSky();
+  drawLayers();
+  drawRoof();
+  for (const o of obstacles) drawObstacle(o);
+  for (const f of fishes) drawFish(f);
+  drawCat();
+  drawEffects();
+  ctx.restore();
+
+  if (state === 'hit' && deathTime < HITSTOP) rect(0, 0, viewW, viewH, 'rgba(255,90,110,.22)');
+  drawUI();
+}
+
+/* ---------- Цикл ---------- */
+let last = null, acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (last === null) last = now;
+  acc += Math.min(0.1, Math.max(0, (now - last) / 1000));
+  last = now;
+  while (acc >= STEP) { update(STEP); acc -= STEP; }
+  render();
+}
+
+resize();
+layers = [
+  makeLayer(0.12, '#2a2260', 110, 260, 'rgba(255,215,130,.35)', 40),
+  makeLayer(0.3, '#1b1844', 50, 160, 'rgba(140,220,255,.45)', 0)
+];
+reset();
+setMuted(muted);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

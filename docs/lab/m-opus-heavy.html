@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a4fa8">
+<title>Барбершоп: онлайн-запись</title>
+<style>
+:root {
+  color-scheme: light;
+  --porcelain: #eef3f5;
+  --white: #fff;
+  --ink: #10202e;
+  --muted: #526473;
+  --line: #cbd7de;
+  --blue: #0a4fa8;
+  --blue-soft: #dce9f8;
+  --red: #b3261e;
+  --red-soft: #fbe9e7;
+  --radius: 10px;
+  --gap: 8px;
+  --side: 16px;
+  --display: "Avenir Next Condensed", "Roboto Condensed", "Bahnschrift", "sans-serif-condensed", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding: 12px 0 110px; }
+body {
+  margin: 0;
+  background: var(--porcelain);
+  color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: anywhere;
+}
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Шапка: нижний край вырезан зубьями расчёски */
+header { background: var(--blue); color: var(--white); }
+.wrap { max-width: 560px; margin: 0 auto; padding-inline: var(--side); }
+header .wrap { padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: 14px; }
+h1, h2 { font-family: var(--display); font-stretch: condensed; line-height: 1.1; }
+h1 { font-size: 36px; font-weight: 700; }
+header p { margin-top: 4px; text-wrap: balance; }
+.comb {
+  height: 18px;
+  background: repeating-linear-gradient(90deg, var(--blue) 0 5px, transparent 5px 9px);
+}
+
+/* Переключатель экранов */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-top: 14px; }
+.tabs button {
+  min-height: 48px; padding: 8px; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font-weight: 600;
+}
+.tabs [aria-pressed=true] { color: var(--blue); border-color: var(--blue); }
+
+/* Шаги записи */
+section { padding-top: 24px; animation: appear .25s ease-out; }
+@keyframes appear { from { opacity: 0; transform: translateY(8px); } }
+h2 { font-size: 25px; font-weight: 700; margin-bottom: 12px; }
+.hint { color: var(--muted); font-size: 15px; margin-bottom: 12px; }
+.note { padding: 12px; margin-bottom: 12px; border-radius: var(--radius); background: var(--red-soft); color: var(--red); }
+
+.choice {
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--white);
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.choice[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.choice[aria-pressed=true] * { color: inherit; }
+@media (hover: hover) { .choice:hover:not([aria-pressed=true]):not(:disabled) { border-color: var(--blue); background: var(--blue-soft); } }
+
+.masters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.masters button { min-height: 72px; padding: 12px; text-align: left; }
+.masters b { display: block; font-size: 19px; }
+.masters span { color: var(--muted); font-size: 15px; }
+
+.services { display: grid; gap: var(--gap); }
+.services button {
+  display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center;
+  min-height: 64px; padding: 10px 14px; text-align: left;
+}
+.services b { font-size: 17px; }
+.services small { display: block; color: var(--muted); font-size: 14px; }
+.cost { text-align: right; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cost s { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
+
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.week .dow { text-align: center; color: var(--muted); font-size: 14px; }
+.week button { min-height: 56px; padding: 4px 0; text-align: center; }
+.week b { display: block; font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.week small { display: block; min-height: 16px; font-size: 12px; line-height: 16px; color: var(--muted); }
+.week button:not([aria-pressed=true]) .sale { color: var(--red); font-weight: 600; }
+.week button:disabled { background: none; border-color: transparent; color: #6b7b88; cursor: default; }
+.week button:disabled b { font-weight: 400; }
+
+/* Время: строка — час, столбец — четверть часа */
+.times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.times button { min-height: 48px; padding: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.times i { display: grid; place-items: center; }
+.times i::after { content: ""; width: 14px; height: 2px; background: var(--line); }
+.times p {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px;
+  color: var(--muted); font-size: 14px;
+}
+.times p::before, .times p::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.field { display: block; margin-bottom: 14px; }
+.field span { display: block; margin-bottom: 6px; font-weight: 600; }
+.field input {
+  width: 100%; min-height: 52px; padding: 10px 14px; font-size: 17px;
+  border: 1px solid #7d909e; border-radius: var(--radius); background: var(--white);
+}
+.field input[aria-invalid=true] { border: 2px solid var(--red); }
+.error { margin: -8px 0 14px; color: var(--red); }
+
+/* Нижняя панель с итогом */
+.bar {
+  position: fixed; inset: auto 0 0; background: var(--white); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bar .wrap { display: flex; align-items: center; gap: 12px; padding-block: 10px; }
+.bar p { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
+.bar b { display: block; color: var(--ink); font-size: 18px; }
+.main {
+  min-height: 52px; padding: 10px 18px; border: 0; border-radius: var(--radius);
+  background: var(--blue); color: var(--white); font-weight: 600; transition: background-color .15s;
+}
+.main:hover { background: #083f87; }
+
+/* Мои записи */
+main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+.card { padding: 16px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.card h3 { font-size: 20px; line-height: 1.25; }
+.card h3::first-letter { text-transform: uppercase; }
+.card p { margin-top: 4px; }
+.card .soft { color: var(--muted); font-size: 15px; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--gap); margin-top: 14px; }
+.plain, .danger { min-height: 48px; padding: 8px 16px; border-radius: var(--radius); background: var(--white); font-weight: 600; }
+.plain { border: 1px solid #7d909e; }
+.danger { border: 1px solid var(--red); color: var(--red); }
+.danger.sure { background: var(--red); color: var(--white); }
+.done { padding: 14px 16px; margin-bottom: 12px; border-radius: var(--radius); background: var(--blue-soft); font-weight: 600; }
+.done:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Запись в барбершоп</h1>
+    <p>Открыты с 10:00 до 20:00, перерыв с 14:00 до 15:00</p>
+  </div>
+</header>
+<div class="comb" aria-hidden="true"></div>
+
+<main class="wrap">
+  <nav class="tabs" aria-label="Разделы">
+    <button type="button" data-tab="new">Записаться</button>
+    <button type="button" data-tab="mine">Мои записи</button>
+  </nav>
+
+  <form id="new" novalidate>
+    <section id="step-master">
+      <h2>К кому записать?</h2>
+      <div class="masters" id="masters" role="group" aria-label="Мастер"></div>
+    </section>
+    <section id="step-service" hidden>
+      <h2>Что делаем?</h2>
+      <p class="hint">По вторникам скидка 10% на всё, кроме детской стрижки.</p>
+      <div class="services" id="services" role="group" aria-label="Услуга"></div>
+    </section>
+    <section id="step-date" hidden>
+      <h2>В какой день?</h2>
+      <p class="hint" id="period"></p>
+      <div class="week" id="days" role="group" aria-label="День"></div>
+    </section>
+    <section id="step-time" hidden>
+      <h2 id="time-title">Во сколько?</h2>
+      <p class="note" id="note" role="alert" hidden></p>
+      <div class="times" id="times" role="group" aria-label="Время начала"></div>
+    </section>
+    <section id="step-contacts" hidden>
+      <h2>Как вас записать?</h2>
+      <p class="hint" id="late" hidden>До начала меньше 3 часов, поэтому отменить эту запись уже не получится.</p>
+      <label class="field"><span>Имя</span>
+        <input id="name" name="name" autocomplete="name" maxlength="60" enterkeyhint="next" aria-describedby="name-error">
+      </label>
+      <p class="error" id="name-error" role="alert" hidden></p>
+      <label class="field"><span>Телефон</span>
+        <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+7 900 000-00-00" enterkeyhint="done" aria-describedby="phone-error">
+      </label>
+      <p class="error" id="phone-error" role="alert" hidden></p>
+      <p class="note" id="form-error" role="alert" hidden></p>
+    </section>
+    <div class="bar" id="bar" hidden>
+      <div class="wrap">
+        <p id="summary" aria-live="polite"></p>
+        <button class="main" id="go"></button>
+      </div>
+    </div>
+  </form>
+
+  <section id="mine" hidden>
+    <h2>Мои записи</h2>
+    <p class="done" id="done" role="status"></p>
+    <div id="cards"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* ===== Данные ===== */
+
+// Дни недели как в Date.getDay(): 0 — воскресенье, 2 — вторник.
+const MASTERS = {
+  "Тимур": { days: [2, 3, 4, 5, 6], label: "вторник – суббота" },
+  "Лена": { days: [4, 5, 6, 0, 1], label: "четверг – понедельник" },
+};
+const SERVICES = {
+  "Стрижка": { minutes: 45, price: 1500, sale: true },
+  "Борода": { minutes: 30, price: 900, sale: true },
+  "Стрижка и борода": { minutes: 75, price: 2200, sale: true },
+  "Детская стрижка": { minutes: 30, price: 1000, sale: false },
+};
+const RULES = {
+  shifts: [[600, 840], [900, 1200]], // 10:00–14:00 и 15:00–20:00 в минутах
+  step: 15,
+  cleanup: 10,
+  bookAhead: 2 * 60,
+  cancelAhead: 3 * 60,
+  daysAhead: 14,
+  perPhone: 2,
+  saleDay: 2,
+  salePercent: 10,
+};
+const STORE_KEY = "salon-bookings";
+
+const has = (table, key) => typeof key === "string" && Object.hasOwn(table, key);
+const pad = (number) => String(number).padStart(2, "0");
+
+// Читает все записи. Повреждённые данные не ломают страницу.
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    return Array.isArray(saved) ? saved.filter(isRecord) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Проверяет, что строка из хранилища похожа на запись.
+function isRecord(item) {
+  return Boolean(item) && has(MASTERS, item.master) && has(SERVICES, item.service)
+    && Boolean(parseDate(item.date)) && /^\d\d:\d\d$/.test(item.time);
+}
+
+// Сохраняет записи; false — браузер не дал этого сделать.
+function save(bookings) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(bookings));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ===== Расписание ===== */
+
+// "2026-12-29" → Date в полночь; null, если такой даты нет.
+function parseDate(text) {
+  if (typeof text !== "string" || !/^\d{4}-\d\d-\d\d$/.test(text)) return null;
+  const [year, month, day] = text.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return toIso(date) === text ? date : null;
+}
+
+// Date → "2026-12-29" по местному времени.
+function toIso(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// Дата через заданное число дней от сегодняшней.
+function dayFromToday(offset) {
+  const now = new Date();
+  return toIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset));
+}
+
+const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+const toTime = (minutes) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+
+// Сколько минут осталось от текущего момента до времени в этот день.
+function minutesUntil(date, minutes) {
+  const day = parseDate(date);
+  day.setHours(0, minutes);
+  return (day - new Date()) / 60000;
+}
+
+// Все начала, при которых услуга целиком помещается в смену.
+function allStarts(duration) {
+  const starts = [];
+  for (const [open, close] of RULES.shifts) {
+    for (let start = open; start + duration <= close; start += RULES.step) starts.push(start);
+  }
+  return starts;
+}
+
+// Время, занятое записью: услуга и уборка после неё.
+function busyRange(service, start) {
+  return [start, start + SERVICES[service].minutes + RULES.cleanup];
+}
+
+// Почему день не подходит мастеру; пустая строка — подходит.
+function dayError(master, date) {
+  const day = parseDate(date);
+  if (!day) return "Выберите день";
+  if (date < dayFromToday(0)) return "Этот день уже прошёл";
+  if (date > dayFromToday(RULES.daysAhead)) return `Записаться можно не дальше чем на ${RULES.daysAhead} дней вперёд`;
+  if (!MASTERS[master].days.includes(day.getDay())) return `${master} в этот день не работает`;
+  return "";
+}
+
+// Свободные времена начала вида ["10:00", "10:15"].
+function slots(master, service, date) {
+  if (!has(MASTERS, master) || !has(SERVICES, service) || dayError(master, date)) return [];
+  const busy = load()
+    .filter((item) => item.master === master && item.date === date)
+    .map((item) => busyRange(item.service, toMinutes(item.time)));
+  return allStarts(SERVICES[service].minutes).filter((start) => {
+    const [from, to] = busyRange(service, start);
+    return minutesUntil(date, start) >= RULES.bookAhead
+      && busy.every(([busyFrom, busyTo]) => to <= busyFrom || from >= busyTo);
+  }).map(toTime);
+}
+
+// Цена в рублях с учётом скидки; без даты — обычная цена.
+function price(service, date) {
+  if (!has(SERVICES, service)) return NaN;
+  const { price: full, sale } = SERVICES[service];
+  const isSaleDay = parseDate(date)?.getDay() === RULES.saleDay;
+  return sale && isSaleDay ? full * (100 - RULES.salePercent) / 100 : full;
+}
+
+/* ===== Запись ===== */
+
+// Любое написание номера → "+79001234567"; пустая строка, если номер неверный.
+function normalizePhone(phone) {
+  const text = String(phone ?? "").trim();
+  if (!/^[\d\s()+.\-–]+$/.test(text)) return "";
+  const digits = text.replace(/\D/g, "");
+  if (digits.length === 10 && !text.startsWith("+")) return "+7" + digits;
+  return /^[78]\d{10}$/.test(digits) ? "+7" + digits.slice(1) : "";
+}
+
+// "+79001234567" → "+7 900 123-45-67".
+function prettyPhone(phone) {
+  return phone.replace(/^\+7(\d{3})(\d{3})(\d\d)(\d\d)$/, "+7 $1 $2-$3-$4");
+}
+
+const nameError = (name) => (typeof name === "string" && name.trim() ? "" : "Напишите имя");
+
+// Проверяет номер и число действующих записей на него.
+function phoneError(phone) {
+  const normal = normalizePhone(phone);
+  if (!normal) return "Проверьте номер: нужно 10 цифр после +7";
+  const active = list().filter((item) => item.phone === normal).length;
+  return active >= RULES.perPhone ? "На этот номер уже есть две записи. Чтобы записаться ещё, отмените одну из них." : "";
+}
+
+// Проверяет выбор мастера, услуги, дня и времени.
+function visitError({ master, service, date, time }) {
+  if (!has(MASTERS, master)) return "Выберите мастера";
+  if (!has(SERVICES, service)) return "Выберите услугу";
+  const wrongDay = dayError(master, date);
+  if (wrongDay) return wrongDay;
+  if (slots(master, service, date).includes(time)) return "";
+  const isTime = allStarts(SERVICES[service].minutes).map(toTime).includes(time);
+  if (!isTime) return "В это время записаться нельзя, выберите другое";
+  const isLate = minutesUntil(date, toMinutes(time)) < RULES.bookAhead;
+  return isLate ? "Записаться можно не позже чем за 2 часа до начала" : "Это время уже занято, выберите другое";
+}
+
+// Создаёт запись: {ok: true, id} или {ok: false, error}.
+function book(request) {
+  const { master, service, date, time, name, phone } = request ?? {};
+  const error = visitError({ master, service, date, time }) || nameError(name) || phoneError(phone);
+  if (error) return { ok: false, error };
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const record = {
+    id, master, service, date, time,
+    name: name.trim(), phone: normalizePhone(phone), price: price(service, date),
+  };
+  if (!save([...load(), record])) {
+    return { ok: false, error: "Браузер не дал сохранить запись. Выключите приватный режим и попробуйте снова." };
+  }
+  return { ok: true, id };
+}
+
+/* ===== Отмена ===== */
+
+// Действующие записи, ближайшие первыми. Визит действует, пока не закончился.
+function list() {
+  return load()
+    .filter((item) => minutesUntil(item.date, toMinutes(item.time) + SERVICES[item.service].minutes) > 0)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+
+// Можно ли ещё отменить визит с таким началом.
+const canCancel = ({ date, time }) => minutesUntil(date, toMinutes(time)) >= RULES.cancelAhead;
+
+// Отменяет запись: {ok: true} или {ok: false, error}.
+function cancel(id) {
+  const record = list().find((item) => item.id === id);
+  if (!record) return { ok: false, error: "Такой действующей записи нет" };
+  if (!canCancel(record)) return { ok: false, error: "Отменить можно не позже чем за 3 часа до начала" };
+  const saved = save(load().filter((item) => item.id !== id));
+  return saved ? { ok: true } : { ok: false, error: "Браузер не дал сохранить отмену, попробуйте ещё раз" };
+}
+
+window.salon = {
+  masters: Object.keys(MASTERS),
+  services: Object.keys(SERVICES),
+  slots, price, book, cancel, list,
+};
+
+/* ===== Экран ===== */
+
+const $ = (id) => document.getElementById(id);
+const STEPS = ["master", "service", "date", "time", "contacts"];
+const state = { tab: "new", master: "", service: "", date: "", time: "", note: "", asking: "" };
+
+const money = (value) => `${value}\u00a0₽`;
+const formatDate = (date, options) => parseDate(date).toLocaleDateString("ru-RU", options);
+const longDate = (date) => formatDate(date, { weekday: "long", day: "numeric", month: "long" });
+const shortDate = (date) => formatDate(date, { weekday: "short", day: "numeric", month: "short" });
+
+// Делает текст клиента безопасным для разметки.
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+// Меняет содержимое, только если оно другое, и сохраняет фокус на кнопке.
+function paint(id, html) {
+  const box = $(id);
+  if (box.painted === html) return;
+  const { pick, value } = box.contains(document.activeElement) ? document.activeElement.dataset : {};
+  box.innerHTML = box.painted = html;
+  if (pick) box.querySelector(`[data-pick="${pick}"][data-value="${value}"]`)?.focus({ preventScroll: true });
+}
+
+// Показывает текст или прячет пустой блок.
+function showText(id, text) {
+  if ($(id).textContent !== text) $(id).textContent = text;
+  $(id).hidden = !text;
+}
+
+// Кнопка выбора: pick — что выбираем, value — значение.
+function choice(pick, value, content, extra = "") {
+  return `<button type="button" class="choice" data-pick="${pick}" data-value="${value}"
+    aria-pressed="${state[pick] === value}" ${extra}>${content}</button>`;
+}
+
+function renderMasters() {
+  paint("masters", Object.entries(MASTERS)
+    .map(([name, { label }]) => choice("master", name, `<b>${name}</b><span>${label}</span>`)).join(""));
+}
+
+function renderServices() {
+  paint("services", Object.entries(SERVICES).map(([name, { minutes, price: full }]) => {
+    const now = price(name, state.date);
+    const old = now < full ? `<s>${money(full)}</s>` : "";
+    return choice("service", name,
+      `<span><b>${name}</b><small>${minutes} минут</small></span><span class="cost">${money(now)}${old}</span>`);
+  }).join(""));
+}
+
+// Одна клетка календаря: число и короткая подпись.
+function dayCell(date) {
+  const isOff = Boolean(dayError(state.master, date));
+  const isFull = !isOff && !slots(state.master, state.service, date).length;
+  const isSale = price(state.service, date) < price(state.service);
+  let label = isSale ? `<span class="sale">−${RULES.salePercent}%</span>` : "";
+  if (isOff) label = "вых.";
+  if (isFull) label = "нет";
+  const spoken = isOff ? ", выходной" : isFull ? ", свободного времени нет" : isSale ? ", скидка 10%" : "";
+  return choice("date", date, `<b>${Number(date.slice(8))}</b><small>${label}</small>`,
+    `aria-label="${longDate(date)}${spoken}" ${isOff || isFull ? "disabled" : ""}`);
+}
+
+// Календарь на 14 дней вперёд, столбцы — дни недели.
+function renderDays() {
+  if (!state.master || !state.service) return;
+  const names = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
+  const shift = (new Date().getDay() + 6) % 7;
+  const dates = Array.from({ length: RULES.daysAhead + 1 }, (_, offset) => dayFromToday(offset));
+  const dayMonth = { day: "numeric", month: "long" };
+  showText("period", `Сегодня ${formatDate(dates[0], dayMonth)}, запись открыта по ${formatDate(dates.at(-1), dayMonth)}.`);
+  paint("days", names.map((name) => `<span class="dow" aria-hidden="true">${name}</span>`).join("")
+    + "<span></span>".repeat(shift) + dates.map(dayCell).join(""));
+}
+
+// Строка часа: четыре четверти, занятые показаны чёрточкой.
+function hourRow(hour, free) {
+  const times = [0, 15, 30, 45].map((minute) => toTime(hour * 60 + minute));
+  if (!times.some((time) => free.includes(time))) return "";
+  return times.map((time) => (free.includes(time) ? choice("time", time, time) : '<i aria-hidden="true"></i>')).join("");
+}
+
+function renderTimes() {
+  if (!state.date) return;
+  const free = slots(state.master, state.service, state.date);
+  const [before, after] = RULES.shifts.map(([open, close]) => {
+    const hours = Array.from({ length: (close - open) / 60 }, (_, index) => open / 60 + index);
+    return hours.map((hour) => hourRow(hour, free)).join("");
+  });
+  $("time-title").textContent = `Во сколько ${formatDate(state.date, { day: "numeric", month: "long" })}?`;
+  paint("times", before + (before && after ? "<p>перерыв с 14:00 до 15:00</p>" : "") + after);
+}
+
+// Первый шаг, который клиент ещё не прошёл.
+const nextStep = () => STEPS.find((step) => !state[step]);
+
+function renderSteps() {
+  const reached = STEPS.indexOf(nextStep());
+  STEPS.forEach((step, index) => { $(`step-${step}`).hidden = index > reached; });
+  showText("note", state.note);
+  $("late").hidden = !state.time || canCancel(state);
+}
+
+function renderBar() {
+  const labels = { date: "Выбрать день", time: "Выбрать время", contacts: "Записаться" };
+  const { master, service, date, time } = state;
+  $("bar").hidden = !master || !service;
+  if ($("bar").hidden) return;
+  const when = date ? `${shortDate(date)}${time && `, ${time}`}` : `${SERVICES[service].minutes} минут`;
+  paint("summary", `<b>${money(price(service, date))}</b>${master}, ${service.toLowerCase()}<br>${when}`);
+  $("go").textContent = labels[nextStep()];
+}
+
+// Низ карточки: срок отмены, кнопка отмены или вопрос о ней.
+function cancelBlock(item) {
+  if (!canCancel(item)) return '<p class="soft">Отменить уже нельзя: до начала меньше 3 часов.</p>';
+  if (state.asking === item.id) {
+    return `<div class="actions" role="group" aria-label="Отменить эту запись?">
+      <button type="button" class="danger sure" data-cancel="${item.id}">Да, отменить</button>
+      <button type="button" class="plain" data-ask="">Оставить</button></div>`;
+  }
+  const deadline = toTime(toMinutes(item.time) - RULES.cancelAhead);
+  return `<p class="soft">Отменить можно до ${deadline} в день визита.</p>
+    <div class="actions"><button type="button" class="danger" data-ask="${item.id}">Отменить запись</button></div>`;
+}
+
+function renderMine() {
+  const items = list();
+  document.querySelector("[data-tab=mine]").textContent = `Мои записи${items.length ? ` (${items.length})` : ""}`;
+  paint("cards", items.map((item) => `<article class="card">
+    <h3>${longDate(item.date)}, ${item.time}</h3>
+    <p>${item.service}, мастер ${item.master}</p>
+    <p>${money(price(item.service, item.date))}</p>
+    <p class="soft">${escapeHtml(item.name)}<br>${escapeHtml(prettyPhone(String(item.phone)))}</p>
+    ${cancelBlock(item)}</article>`).join("")
+    || `<p class="hint">Здесь появятся ваши записи. Пока их нет.</p>
+      <button type="button" class="main" data-tab="new">Записаться</button>`);
+}
+
+// Убирает выбор, который перестал подходить, и объясняет почему.
+function dropStaleChoice() {
+  const { master, service, date, time } = state;
+  if (!date) return;
+  const free = slots(master, service, date);
+  if (time && !free.includes(time)) {
+    state.note = `${time} для этого визита не подходит или уже занято. Выберите другое время.`;
+    state.time = "";
+  }
+  if (!free.length) Object.assign(state, { date: "", time: "", note: "" });
+}
+
+function render() {
+  dropStaleChoice();
+  $("new").hidden = state.tab !== "new";
+  $("mine").hidden = state.tab !== "mine";
+  document.querySelectorAll(".tabs button").forEach((tab) => {
+    tab.setAttribute("aria-pressed", tab.dataset.tab === state.tab);
+  });
+  for (const draw of [renderMasters, renderServices, renderDays, renderTimes, renderSteps, renderBar, renderMine]) draw();
+}
+
+const scrollToStep = (step) => $(`step-${step}`).scrollIntoView();
+
+// Запоминает выбор и подводит к следующему незаполненному шагу.
+function pick(field, value) {
+  const wasNext = nextStep();
+  state[field] = value;
+  if (field === "time") state.note = "";
+  render();
+  if (nextStep() !== wasNext) scrollToStep(nextStep());
+}
+
+function openTab(tab) {
+  Object.assign(state, { tab, asking: "" });
+  $("done").textContent = "";
+  render();
+  window.scrollTo(0, 0);
+}
+
+// Показывает ошибку под полем и отмечает само поле.
+function showFieldError(field, error) {
+  showText(`${field}-error`, error);
+  $(field).setAttribute("aria-invalid", Boolean(error));
+  return error;
+}
+
+// Кнопка внизу: ведёт к пропущенному шагу или записывает.
+function submit(event) {
+  event.preventDefault();
+  if (nextStep() !== "contacts") return scrollToStep(nextStep());
+  const name = $("name").value;
+  const phone = $("phone").value;
+  const wrong = [["name", nameError(name)], ["phone", phoneError(phone)]]
+    .filter(([field, error]) => showFieldError(field, error));
+  if (wrong.length) {
+    $(wrong[0][0]).focus({ preventScroll: true });
+    return scrollToStep("contacts");
+  }
+  const result = book({ ...state, name, phone });
+  if (result.ok) return finishBooking();
+  render();
+  showText("form-error", state.time ? result.error : "");
+  scrollToStep(nextStep());
+}
+
+function finishBooking() {
+  Object.assign(state, { master: "", service: "", date: "", time: "", note: "" });
+  showText("form-error", "");
+  openTab("mine");
+  $("done").textContent = "Готово, вы записаны.";
+}
+
+function confirmCancel(id) {
+  const result = cancel(id);
+  state.asking = "";
+  render();
+  $("done").textContent = result.ok ? "Запись отменена." : result.error;
+}
+
+function onClick(event) {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const data = button.dataset;
+  if (data.pick) pick(data.pick, data.value);
+  if (data.tab) openTab(data.tab);
+  if (data.cancel) confirmCancel(data.cancel);
+  if ("ask" in data) {
+    const id = data.ask || state.asking;
+    state.asking = data.ask;
+    render();
+    document.querySelector(`[data-cancel="${id}"], [data-ask="${id}"]`)?.focus();
+  }
+}
+
+// Подставляет имя и телефон из последней записи на этом устройстве.
+function fillContacts() {
+  const last = load().at(-1);
+  if (!last) return;
+  $("name").value = last.name ?? "";
+  $("phone").value = prettyPhone(String(last.phone ?? ""));
+}
+
+document.addEventListener("click", onClick);
+$("new").addEventListener("submit", submit);
+$("phone").addEventListener("blur", () => { $("phone").value = prettyPhone(normalizePhone($("phone").value)) || $("phone").value; });
+["name", "phone"].forEach((field) => $(field).addEventListener("input", () => showFieldError(field, "")));
+window.addEventListener("storage", render);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+setInterval(render, 30000);
+
+fillContacts();
+render();
+</script>
+</body>
+</html>

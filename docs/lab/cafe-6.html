@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кофейня «Зерно»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c0:#0f2a0f; /* самый тёмный */
+  --c1:#33612f;
+  --c2:#8bac0f;
+  --c3:#d3e287; /* самый светлый */
+  --title:"Press Start 2P", ui-monospace, monospace;
+  --text:"Tiny5", ui-monospace, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+body{
+  background:var(--c0);
+  color:var(--c0);
+  font-family:var(--text);
+  font-size:19px;
+  line-height:1.3;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  padding:16px 10px;
+}
+h1,h2,h3{font-family:var(--title);font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible{outline:4px dashed var(--c2);outline-offset:2px}
+svg{display:block;shape-rendering:crispEdges}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* корпус приставки */
+.console{
+  width:100%;max-width:1000px;
+  background:var(--c1);
+  border:4px solid var(--c2);
+  box-shadow:8px 8px 0 #000, inset 0 0 0 4px var(--c0);
+  padding:16px;
+}
+.bezel{background:var(--c0);padding:12px}
+.power{color:var(--c2);font-family:var(--title);font-size:8px;display:flex;justify-content:space-between;gap:8px;padding-bottom:10px}
+.power i{display:inline-block;width:8px;height:8px;background:var(--c3);margin-right:8px;animation:blink 1.6s steps(1) infinite}
+
+.screen{background:var(--c3);border:4px solid var(--c2);padding:12px;position:relative;overflow:hidden}
+.screen::after{ /* сетка пикселей */
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.08;
+  background:
+    repeating-linear-gradient(0deg,var(--c0) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,var(--c0) 0 1px,transparent 1px 4px);
+}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:4px solid var(--c0);padding-bottom:10px;margin-bottom:12px}
+h1{font-size:24px;line-height:1.2}
+.sub{font-size:19px;color:var(--c1)}
+.purse{display:flex;align-items:center;gap:8px;font-family:var(--title);font-size:12px;background:var(--c0);color:var(--c3);padding:8px 10px}
+.coin{width:16px;height:16px;flex:none}
+
+.layout{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.layout{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+.box{border:4px solid var(--c0);box-shadow:inset 0 0 0 2px var(--c3), inset 0 0 0 4px var(--c1);padding:12px}
+.box h2{font-size:12px;margin-bottom:10px}
+
+/* бариста */
+.scene{background:var(--c2);border:4px solid var(--c0);padding:6px 6px 0}
+.scene svg{width:100%;max-width:340px;height:auto;margin:0 auto}
+.eyes-shut{display:none}
+.blink .eyes-open{display:none}
+.blink .eyes-shut{display:inline}
+.steam-a{animation:blink 1s steps(1) infinite}
+.steam-b{animation:blink 1s steps(1) infinite reverse}
+.hop{animation:hop .4s steps(2) 2}
+@keyframes hop{50%{transform:translateY(-3px)}}
+@keyframes blink{50%{opacity:0}}
+.dialog{min-height:104px;position:relative}
+.dialog b{font-family:var(--title);font-weight:400;font-size:10px;display:block;margin-bottom:8px;color:var(--c1)}
+
+/* инвентарь */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{
+  border:4px solid var(--c1);background:var(--c3);
+  aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  position:relative;min-width:0;
+}
+.slot svg{width:62%;height:auto}
+.slot .price{display:flex;align-items:center;gap:4px;font-family:var(--title);font-size:8px}
+.slot .price .coin{width:10px;height:10px}
+.slot .count{position:absolute;top:0;right:0;background:var(--c0);color:var(--c3);font-family:var(--title);font-size:8px;padding:3px}
+.slot[aria-selected="true"]{border-color:var(--c0);background:var(--c2);box-shadow:0 0 0 4px var(--c0)}
+.slot[aria-selected="true"]::before{ /* стрелка-курсор */
+  content:"";position:absolute;top:-4px;left:50%;margin-left:-8px;
+  width:16px;height:8px;background:var(--c0);
+  clip-path:polygon(0 0,100% 0,100% 50%,75% 50%,75% 100%,25% 100%,25% 50%,0 50%);
+  animation:blink .8s steps(1) infinite;
+}
+
+/* описание */
+.info{min-height:170px}
+.info h3{font-size:12px;line-height:1.6;margin-bottom:6px}
+.stat{display:flex;align-items:center;gap:8px;margin-top:6px}
+.stat span:first-child{width:84px;flex:none}
+.bar{display:flex;gap:3px}
+.bar i{width:12px;height:12px;border:2px solid var(--c0)}
+.bar i.on{background:var(--c0)}
+
+.btn{font-family:var(--title);font-size:10px;line-height:1.4;background:var(--c0);color:var(--c3);padding:10px 12px;box-shadow:4px 4px 0 var(--c1)}
+.btn:hover{background:var(--c1);color:var(--c3)}
+.btn:active{transform:translate(4px,4px);box-shadow:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+
+.bag ul{list-style:none}
+.bag li{display:flex;justify-content:space-between;gap:10px;border-bottom:2px dashed var(--c1);padding:3px 0}
+.total{display:flex;justify-content:space-between;font-family:var(--title);font-size:12px;margin-top:10px}
+
+/* кнопки приставки */
+.pad{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:18px 8px 4px}
+.dpad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)}
+.dpad button,.dpad span{background:var(--c0);display:flex;align-items:center;justify-content:center}
+.dpad button:active{background:var(--c2)}
+.dpad button::before{content:"";width:16px;height:12px;background:var(--c3);clip-path:polygon(33% 0,66% 0,66% 33%,83% 33%,83% 66%,100% 66%,100% 100%,0 100%,0 66%,17% 66%,17% 33%,33% 33%)}
+.dpad .up{grid-area:1/2}
+.dpad .left{grid-area:2/1}.dpad .left::before{transform:rotate(-90deg)}
+.dpad .mid{grid-area:2/2}
+.dpad .right{grid-area:2/3}.dpad .right::before{transform:rotate(90deg)}
+.dpad .down{grid-area:3/2}.dpad .down::before{transform:rotate(180deg)}
+.mids{display:flex;gap:14px}
+.pill{font-family:var(--title);font-size:8px;background:var(--c0);color:var(--c3);padding:8px 12px}
+.ab{display:flex;gap:18px}
+.ab button{width:60px;height:60px;border-radius:50%;background:var(--c0);color:var(--c3);font-family:var(--title);font-size:16px;box-shadow:4px 4px 0 #000}
+.ab button:active{transform:translate(4px,4px);box-shadow:none}
+.ab .b{margin-top:22px}
+.help{color:var(--c3);text-align:center;margin-top:10px}
+
+/* окно «о кофейне» */
+dialog{margin:auto;width:min(440px,calc(100% - 24px));background:var(--c3);color:var(--c0);border:8px solid var(--c0);padding:20px}
+dialog::backdrop{background:rgba(15,42,15,.85)}
+dialog h2{font-size:14px;margin-bottom:12px}
+dialog p{margin-bottom:10px}
+
+@media (max-width:480px){
+  body{padding:6px 4px}
+  .console{padding:8px}
+  .bezel{padding:6px}
+  .screen{padding:8px}
+  h1{font-size:18px}
+  .pad{justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+</style>
+</head>
+<body>
+
+<main class="console">
+  <div class="bezel">
+    <div class="power" aria-hidden="true"><span><i></i>ПИТАНИЕ</span><span>ЧЕТЫРЕ ОТТЕНКА ЗЕЛЁНОГО</span></div>
+    <div class="screen">
+      <header class="top">
+        <div>
+          <h1>ЗЕРНО</h1>
+          <p class="sub">кофейня · уровень 1: выбери напиток</p>
+        </div>
+        <div class="purse" title="Сумма заказа"><span class="coin-here"></span><span id="purse">0</span></div>
+      </header>
+
+      <div class="layout">
+        <div class="col">
+          <div class="scene" id="scene" role="img" aria-label="Пиксельный бариста за стойкой"></div>
+          <div class="box dialog">
+            <b>БАРИСТА</b>
+            <p id="say" aria-hidden="true"></p>
+            <p id="sayLive" class="sr" aria-live="polite"></p>
+          </div>
+          <section class="box bag" aria-labelledby="bagTitle">
+            <h2 id="bagTitle">СУМКА (ЗАКАЗ)</h2>
+            <ul id="bag"></ul>
+            <div class="total"><span>ИТОГО</span><span id="total">0</span></div>
+            <div class="row"><button type="button" class="btn" id="clear">ОЧИСТИТЬ</button></div>
+          </section>
+        </div>
+
+        <div class="col">
+          <section class="box" aria-labelledby="invTitle">
+            <h2 id="invTitle">ИНВЕНТАРЬ НАПИТКОВ</h2>
+            <div class="grid" id="grid" role="listbox" aria-label="Напитки. Стрелки выбирают, Enter добавляет в заказ"></div>
+          </section>
+          <section class="box info" aria-live="polite">
+            <h3 id="name"></h3>
+            <p id="desc"></p>
+            <div class="stat"><span>Бодрость</span><span class="bar" id="s1"></span></div>
+            <div class="stat"><span>Сладость</span><span class="bar" id="s2"></span></div>
+            <div class="stat"><span>Объём</span><span id="vol"></span></div>
+            <div class="row">
+              <button type="button" class="btn" id="take"></button>
+              <button type="button" class="btn" id="drop">УБРАТЬ</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad">
+    <div class="dpad">
+      <button type="button" class="up" data-move="up" aria-label="Вверх"></button>
+      <button type="button" class="left" data-move="left" aria-label="Влево"></button>
+      <span class="mid"></span>
+      <button type="button" class="right" data-move="right" aria-label="Вправо"></button>
+      <button type="button" class="down" data-move="down" aria-label="Вниз"></button>
+    </div>
+    <div class="mids">
+      <button type="button" class="pill" id="sound" aria-pressed="false">ЗВУК: ВЫКЛ</button>
+      <button type="button" class="pill" id="start">START</button>
+    </div>
+    <div class="ab">
+      <button type="button" class="b" id="btnB" aria-label="B: убрать напиток">B</button>
+      <button type="button" class="a" id="btnA" aria-label="A: взять напиток">A</button>
+    </div>
+  </div>
+  <p class="help">Стрелки: листать · Enter или Z: взять · Backspace или X: убрать · S: о кофейне</p>
+  <noscript><p class="help">Для меню нужен включённый JavaScript.</p></noscript>
+</main>
+
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">О КОФЕЙНЕ</h2>
+  <p>«Зерно» варит кофе и не торопит. Выберите напитки в инвентаре и покажите сумку баристе у стойки: оплата на месте.</p>
+  <p>Адрес: [впишите адрес]<br>Часы работы: [впишите часы]<br>Телефон: [впишите телефон]</p>
+  <form method="dialog"><button class="btn">ЗАКРЫТЬ</button></form>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+var C = ["#0f2a0f","#33612f","#8bac0f","#d3e287"];
+
+/* name, цена, объём, бодрость, сладость, посуда, слои снизу вверх [цвет, высота], пар, описание */
+var DRINKS = [
+  ["Эспрессо",     12, "30 мл",  5, 0, "small", [[0,3],[2,1]],        true,  "Маленький, крепкий, без лишних слов. Классика первого уровня."],
+  ["Американо",    14, "250 мл", 4, 0, "mug",   [[0,6],[1,1]],        true,  "Эспрессо и горячая вода. Долгий напиток для долгого квеста."],
+  ["Капучино",     18, "250 мл", 3, 1, "mug",   [[0,2],[1,2],[3,3]],  true,  "Эспрессо, молоко и плотная пенная шапка."],
+  ["Латте",        20, "350 мл", 2, 2, "tall",  [[0,2],[2,6],[3,3]],  true,  "Много молока, мягкий вкус. Персонаж поддержки."],
+  ["Флэт уайт",    22, "200 мл", 4, 1, "small", [[0,3],[2,2],[3,1]],  true,  "Двойной эспрессо и тонкий слой молочной пены."],
+  ["Раф",          24, "300 мл", 2, 4, "mug",   [[1,3],[2,3],[3,2]],  true,  "Кофе, сливки и ванильный сахар, взбитые вместе."],
+  ["Мокка",        24, "300 мл", 3, 4, "tall",  [[0,4],[1,4],[3,3]],  true,  "Эспрессо, шоколад и молоко. Бонусный уровень."],
+  ["Какао",        18, "300 мл", 1, 4, "mug",   [[1,6],[3,1]],        true,  "Горячее какао на молоке. Восстанавливает здоровье."],
+  ["Чай",          10, "400 мл", 2, 0, "pot",   [[1,4]],              true,  "Чайник чёрного или зелёного на выбор."],
+  ["Матча-латте",  23, "300 мл", 2, 2, "tall",  [[1,2],[2,7],[3,2]],        false, "Японский зелёный чай матча с молоком. В тон экрану."],
+  ["Колд брю",     21, "300 мл", 5, 0, "glass", [[0,7],[1,2]],        false, "Кофе, настоянный в холоде много часов. Секретное оружие."],
+  ["Лимонад",      16, "400 мл", 0, 3, "glass", [[2,7],[3,2]],        false, "Лимон, мята и лёд. Без кофеина."]
+];
+
+function rect(x,y,w,h,c){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+C[c]+'"/>';}
+function svg(w,h,body){return '<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true" focusable="false">'+body+'</svg>';}
+
+function coin(){
+  return '<svg class="coin" viewBox="0 0 8 8" aria-hidden="true">'+
+    rect(2,0,4,8,0)+rect(0,2,8,4,0)+rect(1,1,6,6,0)+
+    rect(2,1,4,6,2)+rect(1,2,6,4,2)+rect(3,2,2,4,3)+'</svg>';
+}
+
+/* иконка напитка 16x16: посуда + слои */
+function icon(d){
+  var kind=d[5], layers=d[6], s="";
+  var v={small:[4,8,7,6],mug:[3,6,8,9],tall:[4,3,7,12],glass:[4,3,7,12],pot:[3,7,9,8]}[kind];
+  var x=v[0], y=v[1], w=v[2], h=v[3];
+  s+=rect(x-1,y,w+2,h+1,0);              /* контур */
+  s+=rect(x,y,w,h,3);                    /* пустота */
+  var bottom=y+h;
+  layers.forEach(function(l){
+    var lh=Math.min(l[1],bottom-y);
+    bottom-=lh;
+    s+=rect(x,bottom,w,lh,l[0]);
+    if(l[0]===3){                        /* пузырьки пенки, чтобы отличалась от пустоты */
+      for(var px=0;px<w;px++) s+=rect(x+px,bottom+(px%2),1,1,2);
+    }
+  });
+  if(kind==="small"||kind==="mug"){      /* ручка */
+    s+=rect(x+w+1,y+1,2,1,0)+rect(x+w+2,y+2,1,2,0)+rect(x+w+1,y+4,2,1,0);
+  }
+  if(kind==="small") s+=rect(x-2,y+h+1,w+4,1,0);      /* блюдце */
+  if(kind==="glass"){                    /* трубочка и лёд */
+    s+=rect(x+5,0,1,7,0)+rect(x+6,0,2,1,0);
+    s+=rect(x+1,y+4,2,2,3)+rect(x+4,y+7,2,2,3);
+  }
+  if(kind==="pot"){                      /* крышка, носик, ручка */
+    s+=rect(x+2,y-2,5,2,0)+rect(x+4,y-3,1,1,0);
+    s+=rect(0,y+1,2,2,0)+rect(1,y+3,1,1,0);
+    s+=rect(x+w+1,y+1,2,1,0)+rect(x+w+2,y+2,1,3,0)+rect(x+w+1,y+5,2,1,0);
+  }
+  if(d[7]){                              /* пар */
+    var top=kind==="pot"?y-4:y-1;
+    if(kind==="pot"){ s+=rect(1,y-2,1,2,1)+rect(2,y-4,1,2,1); }
+    else { s+=rect(x+1,top-1,1,1,1)+rect(x+2,top-2,1,1,1)+rect(x+4,top-1,1,1,1)+rect(x+5,top-2,1,1,1); }
+  }
+  return svg(16,16,s);
+}
+
+/* бариста из квадратиков, сетка 48x36 */
+function barista(){
+  var s="";
+  /* полки и банки с зерном */
+  s+=rect(1,9,12,1,0)+rect(35,9,12,1,0);
+  [2,6,10,36,40,44].forEach(function(x,i){
+    s+=rect(x,4,3,5,0)+rect(x,5,3,3,i%2?3:1)+rect(x,3,3,1,1);
+  });
+  /* кепка */
+  s+=rect(19,2,10,1,0)+rect(18,3,12,3,0)+rect(23,3,2,2,3)+rect(16,6,16,2,0);
+  /* волосы и лицо */
+  s+=rect(17,8,14,6,0)+rect(19,8,10,10,3)+rect(18,11,1,3,3)+rect(29,11,1,3,3);
+  s+='<g class="eyes-open">'+rect(21,11,2,2,0)+rect(25,11,2,2,0)+'</g>';
+  s+='<g class="eyes-shut">'+rect(21,12,2,1,0)+rect(25,12,2,1,0)+'</g>';
+  s+=rect(20,14,1,1,2)+rect(27,14,1,1,2);                 /* румянец */
+  s+=rect(22,15,1,1,0)+rect(23,16,2,1,0)+rect(25,15,1,1,0); /* улыбка */
+  /* шея, рубашка, фартук */
+  s+=rect(22,18,4,2,3);
+  s+=rect(15,20,18,8,1)+rect(13,21,2,7,1)+rect(33,21,2,7,1);
+  s+=rect(19,20,1,3,0)+rect(28,20,1,3,0)+rect(18,23,12,5,0);
+  s+=rect(23,24,2,3,2)+rect(22,25,4,1,2);                 /* зерно на фартуке */
+  /* руки */
+  s+=rect(13,25,5,3,0)+rect(30,25,5,3,0)+rect(14,26,3,2,3)+rect(31,26,3,2,3);
+  /* стойка */
+  s+=rect(0,28,48,2,0)+rect(0,30,48,6,1);
+  for(var x=3;x<48;x+=9) s+=rect(x,31,1,5,0);
+  /* кофемашина */
+  s+=rect(2,17,10,11,0)+rect(3,18,8,3,1)+rect(4,19,1,1,3)+rect(6,19,1,1,3)+rect(5,21,4,2,1)+rect(6,25,3,3,3);
+  /* стаканчик на стойке */
+  s+=rect(37,23,7,5,0)+rect(38,24,5,3,3)+rect(44,24,2,1,0)+rect(45,25,1,1,0)+rect(44,26,2,1,0);
+  s+='<g class="steam-a">'+rect(39,20,1,2,3)+rect(40,18,1,2,3)+'</g>';
+  s+='<g class="steam-b">'+rect(42,19,1,2,3)+rect(41,17,1,2,3)+'</g>';
+  return svg(48,36,s);
+}
+
+function $(id){return document.getElementById(id);}
+function plural(n){
+  var a=n%10, b=n%100;
+  if(a===1&&b!==11) return "монета";
+  if(a>=2&&a<=4&&(b<12||b>14)) return "монеты";
+  return "монет";
+}
+
+var grid=$("grid"), scene=$("scene"), about=$("about");
+var slots=[], counts=DRINKS.map(function(){return 0;}), cur=0, soundOn=false, audio=null, typer=null;
+var calm=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+document.querySelector(".coin-here").innerHTML=coin();
+scene.innerHTML=barista();
+
+DRINKS.forEach(function(d,i){
+  var b=document.createElement("button");
+  b.type="button"; b.className="slot"; b.setAttribute("role","option");
+  b.innerHTML=icon(d)+'<span class="price">'+coin()+d[1]+'</span><span class="count" hidden></span>';
+  b.addEventListener("click",function(){select(i,true);});
+  b.addEventListener("dblclick",take);
+  grid.appendChild(b); slots.push(b);
+});
+
+function beep(freq){
+  if(!soundOn) return;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return;
+  audio=audio||new AC();
+  var o=audio.createOscillator(), g=audio.createGain();
+  o.type="square"; o.frequency.value=freq; g.gain.value=0.04;
+  o.connect(g); g.connect(audio.destination);
+  o.start(); o.stop(audio.currentTime+0.07);
+}
+
+function say(text){
+  clearInterval(typer);
+  $("sayLive").textContent=text;
+  if(calm){$("say").textContent=text;return;}
+  var n=0;
+  $("say").textContent="";
+  typer=setInterval(function(){
+    $("say").textContent=text.slice(0,++n);
+    if(n>=text.length) clearInterval(typer);
+  },22);
+}
+
+function bar(el,n){
+  var s="";
+  for(var i=0;i<5;i++) s+='<i'+(i<n?' class="on"':'')+'></i>';
+  el.innerHTML=s; el.setAttribute("aria-label",n+" из 5"); el.setAttribute("role","img");
+}
+
+function select(i,focus){
+  cur=i;
+  var d=DRINKS[i];
+  slots.forEach(function(s,j){
+    s.setAttribute("aria-selected",j===i?"true":"false");
+    s.tabIndex=j===i?0:-1;
+  });
+  $("name").textContent=d[0].toUpperCase();
+  $("desc").textContent=d[8];
+  $("vol").textContent=d[2];
+  bar($("s1"),d[3]); bar($("s2"),d[4]);
+  $("take").textContent="ВЗЯТЬ ЗА "+d[1];
+  if(focus) slots[i].focus();
+  beep(330);
+}
+
+function render(){
+  var total=0, list=$("bag");
+  list.innerHTML="";
+  DRINKS.forEach(function(d,i){
+    var n=counts[i], badge=slots[i].querySelector(".count");
+    badge.hidden=!n; badge.textContent="x"+n;
+    slots[i].setAttribute("aria-label",d[0]+", "+d[1]+" "+plural(d[1])+(n?", в заказе "+n:""));
+    if(!n) return;
+    total+=n*d[1];
+    var li=document.createElement("li");
+    li.innerHTML="<span>"+d[0]+" x"+n+"</span><span>"+n*d[1]+"</span>";
+    list.appendChild(li);
+  });
+  if(!total) list.innerHTML="<li><span>Пусто. Возьмите что-нибудь!</span></li>";
+  $("total").textContent=total+" "+plural(total);
+  $("purse").textContent=total;
+}
+
+function take(){
+  var d=DRINKS[cur];
+  if(counts[cur]>=9){say("Девять порций «"+d[0]+"» — это уже максимум!");beep(110);return;}
+  counts[cur]++;
+  render();
+  say("Получен предмет: "+d[0]+"! Плюс "+d[1]+" "+plural(d[1])+" к заказу.");
+  scene.classList.remove("hop"); void scene.offsetWidth; scene.classList.add("hop");
+  beep(660);
+}
+
+function drop(){
+  var d=DRINKS[cur];
+  if(!counts[cur]){say("«"+d[0]+"» в сумке нет.");beep(110);return;}
+  counts[cur]--;
+  render();
+  say("Убрали из сумки: "+d[0]+".");
+  beep(220);
+}
+
+/* сколько слотов в ряду сейчас (3 или 4) */
+function columns(){
+  var n=1;
+  while(n<slots.length && slots[n].offsetTop===slots[0].offsetTop) n++;
+  return n;
+}
+
+function move(dir){
+  var len=slots.length, cols=columns(), i=cur;
+  if(dir==="left") i=(cur+len-1)%len;
+  if(dir==="right") i=(cur+1)%len;
+  if(dir==="up") i=(cur+len-cols)%len;
+  if(dir==="down") i=(cur+cols)%len;
+  select(i,false);
+  slots[i].focus({preventScroll:true});
+  if(slots[i].scrollIntoView) slots[i].scrollIntoView({block:"nearest"});
+}
+
+function openAbout(){
+  if(about.open){about.close();return;}
+  if(about.showModal) about.showModal(); else about.setAttribute("open","");
+}
+
+document.addEventListener("keydown",function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(about.open) return;               /* в окне работают обычные клавиши и Esc */
+  var dirs={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"};
+  if(dirs[e.key]){e.preventDefault();move(dirs[e.key]);return;}
+  var code=e.code;                     /* code не зависит от раскладки */
+  var onSlot=slots.indexOf(e.target)>-1;
+  var onButton=e.target&&e.target.tagName==="BUTTON"&&!onSlot;
+  if(code==="KeyZ"||((e.key==="Enter"||e.key===" ")&&!onButton)){
+    e.preventDefault();
+    if(!e.repeat) take();
+  } else if(code==="KeyX"||e.key==="Backspace"||e.key==="Delete"){
+    e.preventDefault();drop();
+  } else if(code==="KeyS"){
+    e.preventDefault();openAbout();
+  }
+});
+/* Firefox нажимает кнопку по отпусканию пробела: гасим, чтобы не было двойного действия */
+grid.addEventListener("keyup",function(e){if(e.key===" ") e.preventDefault();});
+
+document.querySelectorAll("[data-move]").forEach(function(b){
+  b.addEventListener("click",function(){move(b.getAttribute("data-move"));});
+});
+$("btnA").addEventListener("click",take);
+$("btnB").addEventListener("click",drop);
+$("take").addEventListener("click",take);
+$("drop").addEventListener("click",drop);
+$("start").addEventListener("click",openAbout);
+$("clear").addEventListener("click",function(){
+  counts=counts.map(function(){return 0;});
+  render(); say("Сумка пуста. Начинаем заново!"); beep(160);
+});
+$("sound").addEventListener("click",function(){
+  soundOn=!soundOn;
+  this.setAttribute("aria-pressed",String(soundOn));
+  this.textContent="ЗВУК: "+(soundOn?"ВКЛ":"ВЫКЛ");
+  beep(520);
+});
+
+setInterval(function(){
+  if(calm) return;
+  scene.classList.add("blink");
+  setTimeout(function(){scene.classList.remove("blink");},160);
+},3200);
+
+render();
+select(0,false);
+say("Добро пожаловать в «Зерно»! Листайте инвентарь стрелками и жмите Enter, чтобы взять напиток.");
+})();
+</script>
+</body>
+</html>

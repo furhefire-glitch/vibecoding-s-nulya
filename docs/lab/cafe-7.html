@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Зерно — кофейня из цветной бумаги</title>
+<meta name="description" content="Кофейня «Зерно»: кофе, выпечка и солнце, которое встаёт прямо из чашки.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#2463c4; --deep:#17458f; --sky:#7fc4ea; --orange:#ff8a1f; --yellow:#ffc933;
+  --red:#e8503a; --cream:#fff3da; --green:#3f9e63; --brown:#6b3b22; --ink:#1d2547;
+  --shadow:drop-shadow(3px 5px 0 rgba(10,24,62,.34));
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--blue);color:var(--cream);font:400 18px/1.55 "Balsamiq Sans","Comic Sans MS",cursive;overflow-x:hidden}
+svg{display:block;max-width:100%}
+a{color:inherit}
+a:focus-visible,summary:focus-visible{outline:4px dashed var(--yellow);outline-offset:4px}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+
+/* бумажная тень: на обёртке, вырезанный край на самом листе */
+.paper{filter:var(--shadow)}
+.sheet{clip-path:polygon(1% 3%,17% 0,38% 2%,61% 0,83% 3%,99% 1%,98% 26%,100% 49%,98% 74%,99% 98%,78% 100%,55% 97%,33% 100%,14% 98%,0 99%,2% 72%,0 51%,2% 27%);height:100%}
+
+nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;padding-top:18px}
+nav a{display:block;text-decoration:none;font-weight:700;color:var(--ink);filter:var(--shadow);transition:transform .15s}
+nav span{display:block;background:var(--cream);padding:8px 20px;clip-path:polygon(4% 8%,48% 0,97% 6%,100% 52%,95% 96%,52% 92%,3% 100%,0 46%)}
+nav a:nth-child(2) span{background:var(--yellow)}
+nav a:nth-child(3) span{background:var(--sky)}
+nav a:hover{transform:rotate(-3deg) translateY(-3px)}
+
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;padding:30px 0 10px}
+h1{display:flex;gap:clamp(2px,.6vw,8px);max-width:560px;margin-bottom:26px}
+h1 svg{flex:1 1 0;min-width:0;filter:var(--shadow);overflow:visible}
+h1 svg:nth-child(1){transform:rotate(-7deg)}
+h1 svg:nth-child(2){transform:rotate(4deg) translateY(8px)}
+h1 svg:nth-child(3){transform:rotate(-3deg)}
+h1 svg:nth-child(4){transform:rotate(6deg) translateY(6px)}
+h1 svg:nth-child(5){transform:rotate(-5deg)}
+.lead{font-size:clamp(20px,2.3vw,26px);max-width:460px;margin-bottom:28px}
+.btn{display:inline-block;text-decoration:none;filter:var(--shadow);transition:transform .15s}
+.btn span{display:block;background:var(--orange);color:var(--ink);font-weight:700;font-size:22px;padding:14px 34px;clip-path:polygon(3% 10%,30% 2%,72% 7%,98% 0,100% 50%,96% 95%,66% 90%,28% 100%,2% 92%,0 48%)}
+.btn:hover{transform:rotate(2deg) scale(1.05)}
+.scene{width:100%;max-width:600px;justify-self:center;overflow:visible}
+.cut{filter:var(--shadow)}
+.sun{animation:rise 2.6s cubic-bezier(.3,1.25,.5,1) .3s both}
+.rays{transform-origin:300px 240px;animation:burst 1.4s ease-out 1.7s both}
+.steam{animation:float 4s ease-in-out infinite alternate}
+.steam.b{animation-delay:-2s}
+@keyframes rise{from{transform:translateY(150px)}to{transform:translateY(0)}}
+@keyframes burst{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes float{from{transform:translateY(6px)}to{transform:translateY(-10px)}}
+
+/* края между слоями */
+.edge{width:100%;height:80px;margin-bottom:-1px;filter:drop-shadow(0 -5px 0 rgba(10,24,62,.25))}
+.band{padding:40px 0 60px}
+.band.cream{background:var(--cream);color:var(--ink)}
+.band.deep{background:var(--deep)}
+
+h2{font:400 clamp(30px,6vw,60px)/1.25 "Rubik Mono One","Arial Black",sans-serif;text-align:center;margin-bottom:36px}
+h2 .w{display:inline-block;white-space:nowrap;margin:0 .3em}
+h2 .l{display:inline-block;filter:var(--shadow)}
+
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:30px;list-style:none}
+.menu li{transform:rotate(-1.5deg);transition:transform .2s}
+.menu li:nth-child(even){transform:rotate(1.8deg)}
+.menu li:hover{transform:rotate(0) translateY(-6px)}
+.menu .sheet{padding:24px 24px 28px;text-align:center;background:var(--sky);color:var(--ink)}
+.menu li:nth-child(3n+2) .sheet{background:var(--yellow)}
+.menu li:nth-child(3n) .sheet{background:#ffa08a}
+.menu svg{width:104px;height:104px;margin:0 auto 8px;filter:var(--shadow)}
+.menu h3{font-size:25px;line-height:1.2}
+.menu p{font-size:16px;margin:4px 0 12px}
+.price{display:inline-block;background:var(--cream);padding:4px 18px;font-weight:700;font-size:20px;clip-path:polygon(5% 4%,95% 0,100% 90%,52% 100%,0 94%)}
+
+.story{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.story .sheet{padding:30px 26px;background:var(--cream);color:var(--ink)}
+.story .paper:nth-child(2){transform:translateY(24px) rotate(1.5deg)}
+.story .paper:nth-child(2) .sheet{background:var(--orange)}
+.story .paper:nth-child(3){transform:rotate(-1.5deg)}
+.story .paper:nth-child(3) .sheet{background:var(--sky)}
+.story b{display:block;font-size:24px;line-height:1.2;margin-bottom:8px}
+
+.visit{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:stretch}
+.visit .sheet{padding:34px 30px;background:var(--yellow);color:var(--ink)}
+.visit .paper + .paper .sheet{background:var(--cream)}
+.visit h3{font-size:28px;margin-bottom:14px}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px 18px}
+dd{font-weight:700;text-align:right}
+address{font-style:normal}
+address p{margin-bottom:12px}
+
+footer{background:var(--green);text-align:center;padding:20px 20px 40px}
+footer svg{margin:0 auto 10px;filter:var(--shadow)}
+
+@media (max-width:820px){
+  .hero,.visit,.story{grid-template-columns:1fr}
+  .hero{text-align:center}
+  h1,.lead{margin-inline:auto}
+  nav{justify-content:center}
+  .story .paper:nth-child(2){transform:rotate(1.5deg)}
+  .edge{height:48px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <nav aria-label="Разделы">
+    <a href="#menu"><span>Меню</span></a>
+    <a href="#about"><span>О нас</span></a>
+    <a href="#visit"><span>Где мы</span></a>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <h1 aria-label="Зерно">
+        <svg viewBox="0 0 100 132" aria-hidden="true"><path fill="#fff3da" d="M10 14 40 2 74 5 92 24 90 50 74 63 94 78 95 106 74 126 40 129 8 116 18 92 42 104 62 103 68 92 62 79 34 77 35 52 60 51 67 40 62 28 44 27 22 38Z"/></svg>
+        <svg viewBox="0 0 100 132" aria-hidden="true"><path fill="#ffc933" d="M12 6 90 2 88 30 42 29 43 51 78 49 77 77 43 78 42 101 92 100 90 128 10 126Z"/></svg>
+        <svg viewBox="0 0 100 132" aria-hidden="true"><path fill="#ff8a1f" fill-rule="evenodd" d="M12 6 60 3 86 14 95 40 86 68 62 80 41 79 42 127 11 128ZM40 28 60 28 68 42 60 56 39 56Z"/></svg>
+        <svg viewBox="0 0 100 132" aria-hidden="true"><path fill="#fff3da" d="M10 5 39 7 38 50 64 49 65 4 93 3 91 127 63 128 64 78 39 79 40 126 11 128Z"/></svg>
+        <svg viewBox="0 0 100 132" aria-hidden="true"><path fill="#ffc933" fill-rule="evenodd" d="M30 4 70 2 93 26 97 66 90 104 68 128 32 129 9 106 4 66 10 28ZM38 34 32 66 40 99 62 98 68 66 62 32Z"/></svg>
+      </h1>
+      <p class="lead">Маленькая кофейня, где утро начинается с чашки. Обжариваем зерно, печём булочки и рады всем.</p>
+      <a class="btn" href="#menu"><span>Что у нас вкусного</span></a>
+    </div>
+
+    <svg class="scene" viewBox="0 0 600 540" role="img" aria-label="Оранжевое бумажное солнце встаёт из чашки кофе">
+      <g class="rays">
+        <g class="cut" fill="#ffc933">
+          <path d="M283 100 302 18 320 99Z"/>
+          <path d="M365 119 432 58 395 143Z"/>
+          <path d="M424 184 516 170 436 219Z"/>
+          <path d="M437 260 520 287 431 294Z"/>
+          <path d="M205 143 166 55 237 119Z"/>
+          <path d="M164 219 82 172 177 183Z"/>
+          <path d="M169 295 80 290 163 259Z"/>
+        </g>
+      </g>
+      <g class="sun">
+        <g class="cut">
+          <path fill="#ff8a1f" d="M300 128 338 134 372 154 398 185 410 222 408 262 395 298 370 326 337 346 298 352 261 345 228 327 204 297 191 261 190 221 203 185 228 155 262 135Z"/>
+          <circle cx="262" cy="222" r="10" fill="#1d2547"/>
+          <circle cx="338" cy="219" r="10" fill="#1d2547"/>
+          <path fill="#e8503a" d="M222 245 244 238 253 252 238 263 223 258ZM350 241 372 238 381 252 367 263 351 257Z"/>
+          <path fill="#1d2547" d="M266 248 283 256 302 259 320 255 335 246 329 265 315 276 298 280 281 275 270 264Z"/>
+        </g>
+      </g>
+      <path class="cut" fill="#fff3da" fill-rule="evenodd" d="M450 310 496 306 527 328 538 362 524 399 492 420 448 418 438 388 482 390 501 377 507 358 498 341 478 333 448 340Z"/>
+      <path class="cut" fill="#e8503a" d="M128 297 196 290 262 298 334 291 405 296 473 287 463 350 447 405 420 448 372 480 300 486 228 481 176 448 147 400 135 349Z"/>
+      <path fill="#6b3b22" d="M128 297 196 290 262 298 334 291 405 296 473 287 471 303 402 312 333 307 262 315 195 307 131 314Z"/>
+      <path fill="#fff3da" d="M140 368 180 355 218 372 260 354 302 373 345 354 386 371 424 353 460 365 455 386 424 375 386 394 344 376 302 396 260 377 218 395 180 378 145 390Z"/>
+      <path class="cut" fill="#ffc933" d="M88 490 180 474 300 480 420 473 514 486 470 514 378 525 260 522 142 518Z"/>
+      <g class="steam"><path class="cut" fill="#fff3da" d="M108 268 90 240 98 214 119 194 120 172 108 150 134 168 141 192 134 214 116 232 115 248Z"/></g>
+      <g class="steam b"><path class="cut" fill="#7fc4ea" d="M486 258 471 232 478 208 499 188 498 164 486 142 513 160 521 186 512 209 494 226 495 243Z"/></g>
+      <g class="cut">
+        <path fill="#6b3b22" d="M64 392 85 399 95 420 88 445 70 456 50 448 41 425 48 402Z"/>
+        <path fill="#fff3da" d="M70 397 76 399 65 418 75 434 69 452 63 450 68 435 58 419Z"/>
+        <path fill="#6b3b22" d="M533 438 555 432 574 444 579 468 565 488 542 490 525 473 523 454Z"/>
+        <path fill="#fff3da" d="M551 434 557 436 546 455 556 470 551 489 545 488 549 471 539 456Z"/>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<main>
+  <svg class="edge" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff3da" d="M0 52 90 28 190 42 300 12 420 36 520 24 640 50 760 20 870 38 990 10 1100 34 1200 22V80H0Z"/></svg>
+  <section class="band cream" id="menu">
+    <div class="wrap">
+      <h2 data-cut="#e8503a,#2463c4,#ff8a1f,#3f9e63">Меню</h2>
+      <ul class="menu">
+        <li class="paper"><div class="sheet">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff3da" d="M18 42 74 40 68 74 56 86 34 85 23 72Z"/><path fill="none" stroke="#fff3da" stroke-width="8" d="M72 49 88 52 85 66 68 70"/><path fill="#6b3b22" d="M18 42 74 40 73 49 20 51Z"/><path fill="#ff8a1f" d="M36 31 31 20 39 9 40 20 45 27ZM55 32 51 22 59 13 59 23 63 28Z"/></svg>
+          <h3>Эспрессо</h3><p>Маленький, крепкий и честный</p><span class="price">160 ₽</span>
+        </div></li>
+        <li class="paper"><div class="sheet">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#e8503a" d="M14 36 80 34 72 76 58 90 36 89 21 74Z"/><path fill="none" stroke="#e8503a" stroke-width="8" d="M78 46 93 49 90 65 73 70"/><path fill="#fff3da" d="M14 36 24 23 37 26 46 16 60 24 70 20 80 34 62 41 34 42Z"/><path fill="#6b3b22" d="M47 24 56 30 47 39 38 30Z"/></svg>
+          <h3>Капучино</h3><p>С высокой молочной шапкой</p><span class="price">240 ₽</span>
+        </div></li>
+        <li class="paper"><div class="sheet">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff3da" d="M27 30 74 28 66 91 36 92Z"/><path fill="#ff8a1f" d="M31 52 71 50 66 91 36 92Z"/><path fill="#6b3b22" d="M22 30 30 19 72 18 80 28Z"/><path fill="#e8503a" d="M56 22 68 3 76 7 65 22Z"/></svg>
+          <h3>Раф апельсиновый</h3><p>Сливочный, с цедрой и солнцем</p><span class="price">310 ₽</span>
+        </div></li>
+        <li class="paper"><div class="sheet">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff3da" d="M17 24 84 22 59 55 42 56Z"/><path fill="#17458f" d="M36 56 66 55 68 63 34 64Z"/><path fill="#6b3b22" d="M28 67 73 65 68 90 33 92Z"/><path fill="#6b3b22" d="M50 70 55 77 50 82 45 77Z"/></svg>
+          <h3>Фильтр-кофе</h3><p>Зерно дня, можно с добавкой</p><span class="price">190 ₽</span>
+        </div></li>
+        <li class="paper"><div class="sheet">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#ff8a1f" d="M10 62 15 40 32 25 53 20 74 27 88 43 91 63 78 78 50 83 22 77Z"/><path fill="none" stroke="#6b3b22" stroke-width="6" d="M52 52 60 46 65 55 56 65 42 62 37 49 46 37 63 33 77 45 78 61"/></svg>
+          <h3>Булочка с корицей</h3><p>Тёплая, прямо из печи</p><span class="price">220 ₽</span>
+        </div></li>
+        <li class="paper"><div class="sheet">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#ffc933" d="M50 9 72 14 76 27 90 34 91 56 80 77 59 90 36 87 17 74 9 52 15 30 31 15Z"/><path fill="#6b3b22" d="M30 34 40 31 43 41 33 44ZM57 47 68 46 67 57 58 56ZM35 62 46 65 41 74 33 70ZM53 24 62 27 56 34ZM66 69 74 66 73 76Z"/></svg>
+          <h3>Печенье с шоколадом</h3><p>Большое, на двоих хватит</p><span class="price">150 ₽</span>
+        </div></li>
+      </ul>
+    </div>
+  </section>
+
+  <svg class="edge" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true" style="background:#fff3da"><path fill="#17458f" d="M0 30 110 50 230 18 350 40 470 14 590 44 700 26 820 52 940 22 1060 42 1200 16V80H0Z"/></svg>
+  <section class="band deep" id="about">
+    <div class="wrap">
+      <h2 data-cut="#ffc933,#fff3da,#ff8a1f,#7fc4ea">О нас</h2>
+      <div class="story">
+        <div class="paper"><div class="sheet"><b>Зерно</b>Обжариваем небольшими партиями, чтобы кофе не залёживался.</div></div>
+        <div class="paper"><div class="sheet"><b>Утро</b>Открываемся рано. Кофе с собой готовим быстро, а за столиком можно не спешить.</div></div>
+        <div class="paper"><div class="sheet"><b>Уголок для детей</b>Цветная бумага, клей и безопасные ножницы. Вырезайте своё солнце!</div></div>
+      </div>
+    </div>
+  </section>
+
+  <svg class="edge" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true" style="background:#17458f"><path fill="#2463c4" d="M0 40 100 16 220 46 330 24 460 48 580 18 690 38 810 12 930 44 1070 20 1200 46V80H0Z"/></svg>
+  <section class="band" id="visit">
+    <div class="wrap">
+      <h2 data-cut="#ffc933,#fff3da,#ff8a1f">Где мы</h2>
+      <div class="visit">
+        <div class="paper"><div class="sheet">
+          <h3>Часы работы</h3>
+          <dl>
+            <dt>Понедельник – пятница</dt><dd>7:30 – 21:00</dd>
+            <dt>Суббота</dt><dd>9:00 – 22:00</dd>
+            <dt>Воскресенье</dt><dd>9:00 – 20:00</dd>
+          </dl>
+        </div></div>
+        <div class="paper"><div class="sheet">
+          <h3>Адрес</h3>
+          <address>
+            <p>ул. Примерная, 7<br>вход под оранжевым солнцем</p>
+            <p>Заходите без записи. Можно с собакой и с хорошим настроением.</p>
+          </address>
+        </div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<svg class="edge" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#3f9e63" d="M0 56 150 20 290 44 430 8 560 40 720 22 860 50 1010 14 1120 36 1200 26V80H0Z"/></svg>
+<footer>
+  <svg width="54" height="62" viewBox="0 0 54 62" aria-hidden="true"><path fill="#6b3b22" d="M26 2 43 9 51 27 47 47 33 59 17 57 5 43 3 24 12 9Z"/><path fill="#fff3da" d="M30 6 36 9 23 25 33 39 25 56 19 55 26 40 16 25Z"/></svg>
+  <p>Кофейня «Зерно». Вырезано и склеено с любовью.</p>
+</footer>
+
+<script>
+// Заголовки: каждая буква — отдельный бумажный кусочек своего цвета и наклона
+document.querySelectorAll('h2[data-cut]').forEach(function (h) {
+  var colors = h.dataset.cut.split(','), tilt = [-7, 5, -3, 7, -5, 3], i = 0;
+  var text = h.textContent.trim();
+  h.setAttribute('aria-label', text);
+  h.textContent = '';
+  text.split(' ').forEach(function (word) {
+    var w = document.createElement('span');
+    w.className = 'w';
+    w.setAttribute('aria-hidden', 'true');
+    Array.from(word).forEach(function (ch) {
+      var l = document.createElement('span');
+      l.className = 'l';
+      l.textContent = ch;
+      l.style.color = colors[i % colors.length];
+      l.style.transform = 'rotate(' + tilt[i % tilt.length] + 'deg)';
+      w.appendChild(l);
+      i++;
+    });
+    h.appendChild(w);
+    h.appendChild(document.createTextNode(' '));
+  });
+});
+</script>
+</body>
+</html>

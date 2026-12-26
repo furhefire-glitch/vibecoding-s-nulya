@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Кот на крышах</title>
+<style>
+  html, body { margin:0; height:100%; background:#0b0920; overflow:hidden; }
+  body { display:flex; align-items:center; justify-content:center; }
+  canvas { display:block; touch-action:none; user-select:none; -webkit-user-select:none; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Игра «Кот на крышах»"></canvas>
+<script>
+"use strict";
+// ---------- Настройки (меняй смело) ----------
+const W = 960, H = 540;          // игровое поле
+const CAT_X = 210;               // где кот стоит на экране
+const GRAVITY = 2200;            // сила тяжести
+const JUMP = 780;                // сила прыжка
+const SPEED_START = 300;         // начальная скорость
+const SPEED_MAX = 540;           // предел скорости
+const LIVES = 9;                 // у кота девять жизней
+
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+
+function resize() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.style.width = W * k + "px";
+  cv.style.height = H * k + "px";
+  cv.width = Math.round(W * k * dpr);
+  cv.height = Math.round(H * k * dpr);
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+}
+addEventListener("resize", resize);
+resize();
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- Сохранение рекорда ----------
+let best = 0;
+try { best = Number(localStorage.getItem("catRoofBest")) || 0; } catch (e) {}
+function saveBest() { try { localStorage.setItem("catRoofBest", String(best)); } catch (e) {} }
+
+// ---------- Звук (генерируется кодом) ----------
+let audio = null, muted = false;
+function initAudio() {
+  if (!audio) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) try { audio = new AC(); } catch (e) {}
+  }
+  if (audio && audio.state === "suspended") audio.resume();
+}
+function tone(f1, f2, dur, type, vol, delay) {
+  if (!audio || muted) return;
+  const t = audio.currentTime + (delay || 0);
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(f1, t);
+  o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol || 0.1, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(audio.destination);
+  o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  jump:   () => tone(300, 620, 0.14, "triangle", 0.12),
+  double: () => tone(500, 950, 0.14, "triangle", 0.12),
+  fish:   (n) => tone(700 + n * 40, 1100 + n * 40, 0.09, "sine", 0.12),
+  milk:   () => [520, 660, 780, 1040].forEach((f, i) => tone(f, f, 0.12, "sine", 0.1, i * 0.07)),
+  meow:   () => { tone(720, 950, 0.12, "sawtooth", 0.07); tone(950, 420, 0.3, "sawtooth", 0.07, 0.12); },
+  over:   () => [520, 400, 300, 200].forEach((f, i) => tone(f, f * 0.9, 0.25, "triangle", 0.12, i * 0.18))
+};
+
+// ---------- Состояние ----------
+let state = "menu";              // menu | play | pause | over
+let cat, roofs, items, hazards, parts, texts;
+let dist, speed, score, lives, combo, fishCount, magnet, shake, time = 0, overAt = 0, newRecord = false;
+
+function reset() {
+  cat = { y: 400, vy: 0, w: 46, h: 38, ground: true, jumps: 0, coyote: 0, buffer: 0, inv: 0, run: 0, held: false };
+  roofs = [{ x: -100, w: 1100, y: 400, hue: 0 }];
+  items = []; hazards = []; parts = []; texts = [];
+  dist = 0; speed = SPEED_START; score = 0; lives = LIVES; combo = 0; fishCount = 0; magnet = 0; shake = 0;
+  newRecord = false;
+  addFishRow(520, 400 - 30, 5);
+  generate();
+}
+
+function addFishRow(x, y, n) {
+  for (let i = 0; i < n; i++) items.push({ type: "fish", x: x + i * 46, y: y, taken: false });
+}
+
+// Строим крыши впереди. Все расстояния рассчитаны так, чтобы их можно было пройти.
+function generate() {
+  while (true) {
+    const last = roofs[roofs.length - 1];
+    const end = last.x + last.w;
+    if (end > dist + W * 2) return;
+    const hard = clamp(dist / 30000, 0, 1);       // 0 в начале, 1 потом
+    const gap = rnd(90, 130 + 70 * hard) * (speed / SPEED_START) ** 0.5;
+    const y = clamp(last.y + rnd(-70, 80), 330, 450);
+    const w = rnd(720 - 60 * hard, 940);
+    const r = { x: end + gap, w: w, y: y, hue: (Math.random() * 4) | 0 };
+    roofs.push(r);
+
+    // Дуга из рыбок над пропастью подсказывает, где прыгать
+    for (let i = 0; i < 3; i++) {
+      const t = (i + 1) / 4;
+      items.push({ type: "fish", x: end + gap * t, y: Math.min(last.y, y) - 70 - Math.sin(t * Math.PI) * 35, taken: false });
+    }
+
+    // Препятствие не ставим у краёв крыши, чтобы было время приземлиться
+    const hx = r.x + rnd(360, r.w - 300);
+    const roll = Math.random();
+    if (roll < 0.3)       hazards.push({ type: "chimney", x: hx, y: y - 46, w: 34, h: 46, base: y });
+    else if (roll < 0.55) hazards.push({ type: "cactus",  x: hx, y: y - 42, w: 30, h: 42, base: y });
+    else if (roll < 0.75) hazards.push({ type: "pigeon",  x: hx, y: y - 100, w: 40, h: 28, base: y, phase: rnd(0, 6) });
+    else addFishRow(hx - 60, y - 28, 4);
+
+    if (roll < 0.55)      addFishRow(hx - 30, y - 120, 3);
+    else if (roll < 0.75) addFishRow(hx - 50, y - 24, 3);   // пробеги под голубем
+    if (Math.random() < 0.09) items.push({ type: "milk", x: r.x + 120, y: y - 110, taken: false });
+  }
+}
+
+// ---------- Управление ----------
+function press() {
+  initAudio();
+  if (state === "menu") { start(); return; }
+  if (state === "over") { if (time - overAt > 0.7) start(); return; }
+  if (state === "pause") { state = "play"; return; }
+  cat.buffer = 0.12;
+  cat.held = true;
+}
+function release() {
+  if (!cat) return;
+  cat.held = false;
+  if (cat.vy < -300) cat.vy = -300;   // короткое нажатие = низкий прыжок
+}
+function start() { reset(); state = "play"; sfx.meow(); }
+function togglePause() {
+  if (state === "play") { state = "pause"; cat.held = false; }
+  else if (state === "pause") state = "play";
+}
+
+const JUMP_KEYS = ["Space", "ArrowUp", "KeyW"];
+addEventListener("keydown", e => {
+  if (JUMP_KEYS.includes(e.code) || e.code === "Enter") { e.preventDefault(); if (!e.repeat) press(); }
+  else if (e.code === "KeyP" || e.code === "Escape") togglePause();
+  else if (e.code === "KeyM") muted = !muted;
+});
+addEventListener("keyup", e => { if (JUMP_KEYS.includes(e.code) || e.code === "Enter") release(); });
+
+const BTN_PAUSE = { x: W - 56, y: 14, s: 42 };
+const BTN_MUTE  = { x: W - 106, y: 14, s: 42 };
+const inside = (p, b) => p.x >= b.x && p.x <= b.x + b.s && p.y >= b.y && p.y <= b.y + b.s;
+cv.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  const p = { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  if (inside(p, BTN_MUTE)) { muted = !muted; return; }
+  if (inside(p, BTN_PAUSE) && (state === "play" || state === "pause")) { togglePause(); return; }
+  press();
+});
+addEventListener("pointerup", release);
+addEventListener("pointercancel", release);
+addEventListener("blur", () => { if (state === "play") togglePause(); });
+
+// ---------- Логика ----------
+function burst(x, y, color, n) {
+  for (let i = 0; i < n; i++)
+    parts.push({ x: x, y: y, vx: rnd(-140, 140), vy: rnd(-220, 40), life: rnd(0.3, 0.7), color: color, r: rnd(2, 4) });
+}
+function say(x, y, text, color) { texts.push({ x: x, y: y, text: text, color: color, life: 0.8 }); }
+
+function hurt() {
+  lives--; combo = 0; cat.inv = 1.6; shake = 0.35; sfx.meow();
+  burst(CAT_X + dist, cat.y - 20, "#ff9f43", 16);
+  if (lives <= 0) gameOver();
+}
+function gameOver() {
+  state = "over"; overAt = time; sfx.over();
+  if (score > best) { best = score; newRecord = true; saveBest(); }
+}
+
+function update(dt) {
+  if (state !== "play") return;
+  speed = Math.min(SPEED_MAX, SPEED_START + dist / 130);
+  dist += speed * dt;
+  generate();
+
+  const cx = dist + CAT_X;                 // позиция кота в мире
+  cat.run += dt * speed / 22;
+  cat.inv = Math.max(0, cat.inv - dt);
+  magnet = Math.max(0, magnet - dt);
+  cat.buffer -= dt;
+  cat.coyote = cat.ground ? 0.1 : cat.coyote - dt;
+
+  if (cat.buffer > 0) {
+    if (cat.ground || cat.coyote > 0) {
+      cat.vy = -JUMP; cat.jumps = 1; cat.ground = false; cat.coyote = 0; cat.buffer = 0; sfx.jump();
+      burst(cx, cat.y, "#cfd2ff", 6);
+    } else if (cat.jumps < 2) {
+      cat.vy = -JUMP * 0.85; cat.jumps = 2; cat.buffer = 0; sfx.double();
+      burst(cx, cat.y, "#9ff3ff", 10);
+    }
+    if (cat.buffer === 0 && !cat.held) cat.vy *= 0.6;
+  }
+
+  const prevY = cat.y;                     // cat.y это лапы
+  cat.vy += GRAVITY * dt;
+  cat.y += cat.vy * dt;
+  cat.ground = false;
+  for (const r of roofs) {
+    if (cx + 16 < r.x || cx - 16 > r.x + r.w) continue;
+    // приземление сверху, плюс кот может зацепиться за самый край
+    if (cat.vy >= 0 && cat.y >= r.y && prevY <= r.y + 20) {
+      cat.y = r.y; cat.vy = 0; cat.ground = true; cat.jumps = 0;
+    }
+  }
+  if (!cat.ground && cat.jumps === 0 && cat.coyote <= 0) cat.jumps = 1;
+
+  // упал между домами
+  if (cat.y > H + 60) {
+    hurt();
+    if (state !== "play") return;
+    const r = roofs.find(r => r.x + r.w > cx + 180);
+    dist = Math.max(dist, r.x - CAT_X + 30);
+    hazards = hazards.filter(h => h.x > dist + CAT_X + 350);
+    cat.y = r.y; cat.vy = 0; cat.ground = true; cat.jumps = 0; cat.inv = 2;
+  }
+
+  const x = dist + CAT_X;
+  const box = { l: x - cat.w / 2, r: x + cat.w / 2, t: cat.y - cat.h, b: cat.y };
+
+  for (const h of hazards) {
+    if (h.type === "pigeon") { h.phase += dt * 4; h.y = h.base - 100 + Math.sin(h.phase) * 6; }
+    if (cat.inv <= 0 && !h.hit &&
+        box.r - 6 > h.x && box.l + 6 < h.x + h.w && box.b - 3 > h.y && box.t + 6 < h.y + h.h) {
+      h.hit = true; hurt();
+      if (state !== "play") return;
+    }
+  }
+
+  for (const it of items) {
+    if (it.taken) continue;
+    if (magnet > 0 && it.type === "fish") {
+      const dx = x - it.x, dy = cat.y - 20 - it.y, d = Math.hypot(dx, dy);
+      if (d < 230 && d > 1) { const s = 900 * dt; it.x += dx / d * s; it.y += dy / d * s; }
+    }
+    if (it.x > box.l - 14 && it.x < box.r + 14 && it.y > box.t - 14 && it.y < box.b + 14) {
+      it.taken = true;
+      if (it.type === "milk") {
+        magnet = 7; sfx.milk(); say(it.x, it.y, "МАГНИТ!", "#9ff3ff"); burst(it.x, it.y, "#fff", 18);
+      } else {
+        combo++; fishCount++;
+        const mult = Math.min(5, 1 + Math.floor(combo / 10));
+        score += 10 * mult;
+        sfx.fish(Math.min(combo, 12)); burst(it.x, it.y, "#ffd86b", 5);
+        if (combo % 10 === 0 && combo <= 40) say(it.x, it.y - 20, "КОМБО x" + mult, "#ffd86b");
+      }
+    }
+  }
+
+  const left = dist - 200;
+  roofs = roofs.filter(r => r.x + r.w > left);
+  items = items.filter(i => !i.taken && i.x > left);
+  hazards = hazards.filter(h => h.x > left);
+}
+
+function updateEffects(dt) {
+  shake = Math.max(0, shake - dt);
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.life -= dt; }
+  for (const t of texts) { t.y -= 50 * dt; t.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+  texts = texts.filter(t => t.life > 0);
+}
+
+// ---------- Рисование ----------
+function ellipse(x, y, rx, ry, color) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill();
+}
+function poly(color, pts) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.closePath(); ctx.fill();
+}
+function line(color, width, pts) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.stroke();
+}
+function text(str, x, y, size, color, align) {
+  ctx.font = "bold " + size + "px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = align || "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillText(str, x + 2, y + 2);
+  ctx.fillStyle = color || "#fff"; ctx.fillText(str, x, y);
+}
+
+const stars = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * 300, r: rnd(0.5, 1.8), p: rnd(0, 6) }));
+const towers = [0, 1].map(layer => Array.from({ length: 16 }, (_, i) => ({ x: i * 110, w: rnd(60, 105), h: rnd(90, 200) + (layer ? 0 : 60) })));
+
+function drawBackground(scroll) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#12103a"); g.addColorStop(0.6, "#3b2a6b"); g.addColorStop(1, "#b25f7a");
+  ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+  for (const s of stars) {
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(time * 2 + s.p);
+    ellipse(s.x, s.y, s.r, s.r, "#fff");
+  }
+  ctx.globalAlpha = 0.12; ellipse(760, 110, 85, 85, "#fff4c9");
+  ctx.globalAlpha = 1;    ellipse(760, 110, 52, 52, "#fff4c9");
+  ellipse(742, 96, 10, 10, "#efe0a8"); ellipse(778, 128, 7, 7, "#efe0a8"); ellipse(780, 92, 5, 5, "#efe0a8");
+
+  [0, 1].forEach(layer => {
+    const span = 16 * 110, f = layer ? 0.3 : 0.12;
+    for (const t of towers[layer]) {
+      const x = ((t.x - scroll * f) % span + span) % span - 120;
+      if (x > W) continue;
+      const top = H - t.h - (layer ? 0 : 40);
+      ctx.fillStyle = layer ? "#231b4d" : "#352863";
+      ctx.fillRect(x, top, t.w, H - top);
+      ctx.fillStyle = layer ? "rgba(255,210,120,.35)" : "rgba(255,210,120,.18)";
+      for (let wy = top + 14; wy < H - 20; wy += 28)
+        for (let wx = 10; wx < t.w - 14; wx += 24)
+          if ((t.x + wx * 7 + Math.floor(wy - top) * 3) % 5 < 2) ctx.fillRect(x + wx, wy, 9, 12);
+    }
+  });
+}
+
+function drawRoof(r) {
+  const x = r.x - dist;
+  if (x > W || x + r.w < 0) return;
+  const wall = ["#4a2f45", "#2f3b55", "#4d3a33", "#36444a"][r.hue];
+  const top = ["#c0556a", "#5a86b8", "#c98a4b", "#5e9c84"][r.hue];
+  ctx.fillStyle = wall; ctx.fillRect(x, r.y, r.w, H - r.y + 20);
+  for (let wx = 26; wx < r.w - 40; wx += 74)
+    for (let wy = r.y + 38; wy < H; wy += 62) {
+      ctx.fillStyle = (Math.round(wx / 74) * 3 + Math.round(wy / 10)) % 4 ? "#1c1830" : "#ffd27a";
+      ctx.fillRect(x + wx, wy, 30, 36);
+      ctx.fillStyle = wall; ctx.fillRect(x + wx + 14, wy, 2, 36);
+    }
+  ctx.fillStyle = top; ctx.fillRect(x - 8, r.y, r.w + 16, 18);
+  ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fillRect(x - 8, r.y, r.w + 16, 4);
+  ctx.fillStyle = "rgba(0,0,0,.25)";
+  for (let tx = 6; tx < r.w; tx += 22) ctx.fillRect(x + tx, r.y + 8, 3, 10);
+}
+
+function drawHazard(h) {
+  const x = h.x - dist;
+  if (x > W + 50 || x < -80) return;
+  if (h.type === "chimney") {
+    ctx.fillStyle = "#a8473c"; ctx.fillRect(x, h.y, h.w, h.h);
+    ctx.fillStyle = "#6d2b27"; ctx.fillRect(x - 4, h.y, h.w + 8, 9);
+    for (let i = 0; i < 3; i++) ctx.fillRect(x, h.y + 18 + i * 10, h.w, 2);
+    for (let i = 0; i < 3; i++) {
+      const k = (time * 0.7 + i / 3) % 1;
+      ctx.globalAlpha = (1 - k) * 0.4; ellipse(x + 17 - k * 22, h.y - 6 - k * 40, 6 + k * 10, 6 + k * 10, "#ddd");
+    }
+    ctx.globalAlpha = 1;
+  } else if (h.type === "cactus") {
+    line("#4fbf6b", 12, [x + 15, h.y + 30, x + 15, h.y + 6]);
+    line("#4fbf6b", 7, [x + 15, h.y + 22, x + 4, h.y + 20, x + 4, h.y + 10]);
+    line("#4fbf6b", 7, [x + 15, h.y + 26, x + 26, h.y + 24, x + 26, h.y + 14]);
+    ellipse(x + 15, h.y + 2, 4, 4, "#ff7eb6");
+    poly("#d9713f", [x, h.y + 27, x + 30, h.y + 27, x + 25, h.y + 42, x + 5, h.y + 42]);
+  } else {
+    const flap = Math.sin(time * 16) * 14;
+    ellipse(x + 22, h.y + 16, 17, 11, "#aab4d4");
+    ellipse(x + 8, h.y + 8, 9, 9, "#c3cbe6");
+    poly("#ffb347", [x, h.y + 7, x - 9, h.y + 11, x + 1, h.y + 13]);
+    ellipse(x + 6, h.y + 6, 2, 2, "#c0392b");
+    poly("#8791b5", [x + 16, h.y + 13, x + 40, h.y + 12 - flap, x + 32, h.y + 18]);
+    poly("#8791b5", [x + 36, h.y + 13, x + 52, h.y + 8, x + 50, h.y + 20]);
+  }
+}
+
+function drawItem(it) {
+  const x = it.x - dist;
+  if (x > W + 30 || x < -30) return;
+  const y = it.y + Math.sin(time * 4 + it.x * 0.03) * 3;
+  if (it.type === "milk") {
+    ctx.globalAlpha = 0.25; ellipse(x, y, 24 + Math.sin(time * 6) * 3, 24, "#9ff3ff"); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#fff"; ctx.fillRect(x - 9, y - 8, 18, 22);
+    poly("#fff", [x - 9, y - 8, x, y - 17, x + 9, y - 8]);
+    ctx.fillStyle = "#4aa3ff"; ctx.fillRect(x - 9, y, 18, 8);
+  } else {
+    ellipse(x - 2, y, 11, 7, "#ffd86b");
+    poly("#ffb33a", [x + 6, y, x + 15, y - 8, x + 15, y + 8]);
+    ellipse(x - 7, y - 2, 1.8, 1.8, "#3a2a10");
+  }
+}
+
+// Кот. x, y это точка под лапами.
+function drawCat(x, y, run, air, vy, scale) {
+  const O = "#ff9f43", D = "#d9761f", C = "#ffe8c7", K = "#2a1a14";
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  if (air) ctx.rotate(clamp(vy / 3000, -0.22, 0.25));
+  const bob = air ? 0 : Math.abs(Math.sin(run)) * -3;
+  const wag = Math.sin(run * 0.7) * 8;
+  line(O, 9, [-20, -22 + bob, -34, -28 + bob, -40, -42 + bob + wag]);
+  line(C, 9, [-39.5, -40 + bob + wag, -40, -42 + bob + wag]);
+  [[-15, 0], [-7, 3.14], [10, 1.57], [17, 4.71]].forEach(([lx, ph], i) => {
+    const s = air ? (i < 2 ? -9 : 9) : Math.sin(run + ph) * 9;
+    const lift = air ? -6 : Math.max(0, Math.cos(run + ph)) * -5;
+    line(i % 2 ? O : D, 7, [lx, -16 + bob, lx + s, -3 + lift]);
+  });
+  ellipse(-2, -20 + bob, 23, 13, O);
+  ellipse(2, -15 + bob, 14, 7, C);
+  line(D, 4, [-12, -32 + bob, -9, -24 + bob]);
+  line(D, 4, [-3, -33 + bob, -1, -25 + bob]);
+  const hy = -31 + bob;
+  poly(O, [9, hy - 6, 11, hy - 26, 22, hy - 12]);
+  poly(O, [20, hy - 12, 32, hy - 25, 32, hy - 5]);
+  poly("#ff8fa3", [13, hy - 11, 13, hy - 21, 19, hy - 13]);
+  poly("#ff8fa3", [24, hy - 12, 29, hy - 20, 29, hy - 10]);
+  ellipse(21, hy, 15, 13, O);
+  ellipse(25, hy + 5, 9, 6, C);
+  if (time % 3.2 < 0.12) {
+    line(K, 2, [15, hy - 3, 20, hy - 3]); line(K, 2, [26, hy - 3, 31, hy - 3]);
+  } else {
+    ellipse(18, hy - 3, 3.5, 4.5, "#b8ff6a"); ellipse(29, hy - 3, 3.5, 4.5, "#b8ff6a");
+    ellipse(19, hy - 3, 1.5, 4, K); ellipse(30, hy - 3, 1.5, 4, K);
+  }
+  poly("#e0607a", [23, hy + 2, 28, hy + 2, 25.5, hy + 5]);
+  line("rgba(255,255,255,.8)", 1, [30, hy + 4, 44, hy + 1]);
+  line("rgba(255,255,255,.8)", 1, [30, hy + 7, 43, hy + 9]);
+  ctx.restore();
+}
+
+function drawHud() {
+  ctx.fillStyle = "rgba(10,8,30,.55)"; ctx.fillRect(12, 12, 250, 70);
+  text("Очки: " + score, 24, 32, 24, "#fff", "left");
+  text("Рыбки: " + fishCount + "   x" + Math.min(5, 1 + Math.floor(combo / 10)), 24, 62, 17, "#ffd86b", "left");
+  for (let i = 0; i < LIVES; i++) {
+    const x = 292 + i * 28, c = i < lives ? "#ff5f7e" : "rgba(255,255,255,.18)";
+    ellipse(x, 31, 8, 7, c);
+    for (const dx of [-8, 0, 8]) ellipse(x + dx, 21 - (dx ? 0 : 3), 3.5, 4, c);
+  }
+  if (magnet > 0) {
+    text("МАГНИТ", W / 2, 62, 16, "#9ff3ff");
+    ctx.fillStyle = "#9ff3ff"; ctx.fillRect(W / 2 - 60, 76, 120 * magnet / 7, 6);
+  }
+  ctx.fillStyle = "rgba(10,8,30,.55)";
+  for (const b of [BTN_PAUSE, BTN_MUTE]) ctx.fillRect(b.x, b.y, b.s, b.s);
+  if (state === "pause") poly("#fff", [BTN_PAUSE.x + 14, 24, BTN_PAUSE.x + 32, 35, BTN_PAUSE.x + 14, 46]);
+  else { ctx.fillStyle = "#fff"; ctx.fillRect(BTN_PAUSE.x + 12, 24, 6, 22); ctx.fillRect(BTN_PAUSE.x + 24, 24, 6, 22); }
+  const m = BTN_MUTE.x;
+  poly("#fff", [m + 9, 29, m + 16, 29, m + 24, 21, m + 24, 49, m + 16, 41, m + 9, 41]);
+  if (muted) line("#ff5f7e", 4, [m + 8, 22, m + 34, 48]);
+  else { line("#fff", 3, [m + 29, 29, m + 32, 35, m + 29, 41]); }
+}
+
+function panel(h) {
+  ctx.fillStyle = "rgba(10,8,30,.82)"; ctx.fillRect(W / 2 - 280, H / 2 - h / 2, 560, h);
+  ctx.strokeStyle = "#ff9f43"; ctx.lineWidth = 3; ctx.strokeRect(W / 2 - 280, H / 2 - h / 2, 560, h);
+}
+
+function draw() {
+  ctx.save();
+  if (shake > 0 && state !== "pause") ctx.translate(rnd(-6, 6) * shake * 2, rnd(-6, 6) * shake * 2);
+  drawBackground(state === "menu" ? time * 60 : dist);
+  roofs.forEach(drawRoof);
+  hazards.forEach(drawHazard);
+  items.forEach(drawItem);
+  if (state !== "menu" && (cat.inv <= 0 || Math.floor(time * 12) % 2))
+    drawCat(CAT_X, cat.y, cat.run, !cat.ground, cat.vy, 1);
+  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2); ellipse(p.x - dist, p.y, p.r, p.r, p.color); }
+  ctx.globalAlpha = 1;
+  for (const t of texts) text(t.text, t.x - dist, t.y, 20, t.color);
+  ctx.restore();
+
+  if (state === "menu") {
+    panel(380);
+    text("КОТ НА КРЫШАХ", W / 2, 122, 52, "#ff9f43");
+    drawCat(W / 2, 258, time * 8, false, 0, 1.9);
+    text("Собирай рыбок, перепрыгивай трубы и кактусы.", W / 2, 286, 20);
+    text("Под голубем лучше пробежать. Молоко притягивает рыбок.", W / 2, 316, 20);
+    text("Пробел / ↑ / W / касание: прыжок (дважды: двойной)", W / 2, 354, 18, "#9ff3ff");
+    text("Держи дольше: выше.   P: пауза.   M: звук.", W / 2, 380, 18, "#9ff3ff");
+    text("Нажми, чтобы начать", W / 2, 426, 26, Math.floor(time * 2) % 2 ? "#fff" : "#ffd86b");
+  } else {
+    drawHud();
+    if (state === "pause") {
+      panel(160);
+      text("ПАУЗА", W / 2, H / 2 - 24, 46);
+      text("Нажми, чтобы продолжить", W / 2, H / 2 + 36, 22, "#ffd86b");
+    } else if (state === "over") {
+      panel(290);
+      text("Кот пошёл спать", W / 2, 170, 42, "#ff9f43");
+      text("Очки: " + score + "    Рыбки: " + fishCount, W / 2, 235, 26);
+      text("Путь: " + Math.floor(dist / 50) + " м", W / 2, 275, 22);
+      text(newRecord ? "Новый рекорд!" : "Рекорд: " + best, W / 2, 320, 26, "#ffd86b");
+      if (time - overAt > 0.7) text("Нажми, чтобы сыграть ещё", W / 2, 372, 22, "#9ff3ff");
+    }
+  }
+  if (state === "menu" && best) text("Рекорд: " + best, W / 2, 505, 20, "#ffd86b");
+}
+
+// ---------- Главный цикл ----------
+const STEP = 1 / 120;
+let lastT = null, acc = 0;
+function frame(t) {
+  const dt = lastT === null ? 0 : Math.min(0.1, (t - lastT) / 1000);
+  lastT = t;
+  if (state !== "pause") time += dt;
+  acc += dt;
+  while (acc >= STEP) {
+    update(STEP);
+    if (state !== "pause") updateEffects(STEP);
+    acc -= STEP;
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

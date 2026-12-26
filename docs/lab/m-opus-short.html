@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Барбершоп: запись онлайн</title>
+<meta name="description" content="Выберите услугу, мастера и время и запишитесь в барбершоп.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231239d6'/%3E%3Cpath d='M11 4h10v24H11z' fill='%23fff'/%3E%3Cpath d='M11 12l10-7v5l-10 7zM11 24l10-7v5l-9 6h-1z' fill='%23e5322d'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --blue:#1239d6; --navy:#0b1a4a; --red:#d92a25; --white:#fff;
+  --tile:#eef2fc; --line:#cfd8f2; --muted:#535f8a;
+  --display:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:40px}
+body{margin:0;background:var(--white);color:var(--navy);font:400 16px/1.45 var(--body)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+h1,h2,p,dl,dd{margin:0}
+h1,h2,.brand{font-family:var(--display);font-weight:700;line-height:1.05;text-wrap:balance}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+.page{display:grid;grid-template-columns:minmax(330px,40%) 26px minmax(0,1fr);min-height:100vh}
+
+/* Зеркало */
+.side{background:var(--blue);color:#fff;position:sticky;top:0;height:100vh;min-height:560px;padding:28px 32px;display:flex;flex-direction:column;gap:14px}
+.brand{font-size:clamp(34px,3.6vw,56px)}
+.mirror{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.mirror svg{height:100%;width:100%;max-height:520px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.mirror svg.busy{cursor:grabbing}
+.toy{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.toy button{background:none;border:1px solid #fff;border-radius:var(--r);padding:8px 14px;min-height:44px;color:#fff;flex:none}
+.toy button:hover{background:#fff;color:var(--blue)}
+.ticket{border-top:1px solid #ffffff66;padding-top:14px;display:grid;grid-template-columns:auto 1fr;gap:4px 18px}
+.ticket dt{color:#d3dcff}
+.ticket dd{text-align:right;font-weight:600;overflow-wrap:anywhere}
+.zig{fill:none;stroke:#000;stroke-width:66;stroke-linejoin:round;stroke-dasharray:1 2;stroke-dashoffset:1.02;transition:stroke-dashoffset 1.1s cubic-bezier(.4,0,.3,1)}
+.cut-hair #zHair,.cut-beard #zBeard{stroke-dashoffset:0}
+#stubble,#shortHair{transition:opacity .6s .4s}
+.clean #stubble{opacity:0}
+.buzz #shortHair{opacity:.62}
+.bit{animation:fall .9s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translate(var(--dx),190px) rotate(200deg);opacity:0}}
+
+/* Барберский столб показывает, сколько шагов пройдено */
+.pole{position:sticky;top:0;height:100vh;min-height:560px;background:var(--line);overflow:hidden}
+.fill{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 0 calc(100% - var(--p,0%)) 0);transition:clip-path .7s cubic-bezier(.2,.8,.2,1)}
+.fill::before{content:"";position:absolute;inset:-80px;background:repeating-linear-gradient(45deg,#d92a25 0 14px,#fff 14px 28px,#0b1a4a 28px 42px,#fff 42px 56px);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:translateY(-79.196px)}}
+
+/* Запись */
+.work{padding:36px clamp(20px,5vw,72px) 72px;max-width:900px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(30px,3.4vw,46px)}
+.step{margin-top:38px}
+h2{font-size:24px;margin-bottom:14px}
+.note{color:var(--muted)}
+.err{color:var(--red);font-weight:600;margin-top:10px}
+.ghost{background:#fff;border:1px solid var(--navy);border-radius:var(--r);padding:9px 16px;min-height:44px}
+.ghost:hover{background:var(--tile)}
+.ghost:disabled{opacity:.35;cursor:default;background:#fff}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.opt{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;background:var(--tile);border:2px solid transparent;border-radius:var(--r);padding:13px 15px;min-height:72px;align-content:center;transition:background .15s,transform .15s}
+.opt b{font-weight:600;font-size:17px}
+.opt span{color:var(--muted);font-size:14px}
+.opt .sum{color:var(--navy);font:700 19px/1.3 var(--display);white-space:nowrap}
+.opt:hover{border-color:var(--blue)}
+.opt:active,.t:active,.day:active{transform:scale(.97)}
+.opt[aria-pressed=true]{background:var(--blue);color:#fff}
+.opt[aria-pressed=true] span{color:#fff}
+.week{grid-column:1/-1;display:flex;gap:7px;font-size:13px}
+.opt .week i{font-style:normal;color:var(--navy)}
+.opt .week i.off{color:var(--muted);text-decoration:line-through;opacity:.75}
+.opt[aria-pressed=true] .week i{color:#fff}
+
+.calbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calbar p{flex:1;font-weight:600}
+.arrow{width:44px;padding:0;font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{text-align:center;font-size:13px;color:var(--muted)}
+.day{background:var(--tile);border:2px solid transparent;border-radius:var(--r);min-height:62px;padding:5px 2px 7px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font:700 20px/1.1 var(--display)}
+.day small{font:400 12px/1.1 var(--body);color:var(--muted);min-height:13px}
+.day:hover:enabled{border-color:var(--blue)}
+.day:disabled{background:none;color:#7781a5;font-weight:400;cursor:default}
+.day[aria-pressed=true]{background:var(--blue);color:#fff}
+.day[aria-pressed=true] small{color:#fff}
+.gauge{display:flex;gap:2px;height:4px;width:60%;max-width:34px}
+.gauge i{flex:1;background:#b9c6ee;border-radius:2px}
+.gauge i.on{background:var(--blue)}
+.day[aria-pressed=true] .gauge i{background:#ffffff55}
+.day[aria-pressed=true] .gauge i.on{background:#fff}
+.legend{font-size:14px;margin-top:10px}
+
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px 28px}
+.hour{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.t{min-height:44px;border:2px solid transparent;border-radius:8px;background:var(--tile);font:600 17px/1 var(--display);font-variant-numeric:tabular-nums;display:grid;place-items:center;padding:0}
+.t:hover{border-color:var(--blue)}
+.t[aria-pressed=true]{background:var(--blue);color:#fff}
+span.t{background:none;color:#7781a5;font-weight:400;text-decoration:line-through;border:0}
+
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;min-height:50px;border:1px solid #7480aa;border-radius:var(--r);padding:10px 14px;background:#fff;font-size:17px}
+input:focus{outline:3px solid var(--blue);outline-offset:-1px}
+input[aria-invalid=true]{border:2px solid var(--red)}
+.go{width:100%;margin-top:22px;min-height:60px;background:var(--red);color:#fff;border:0;border-radius:var(--r);font:700 21px/1.2 var(--display);padding:12px 20px}
+.go:hover{background:#b81f1b}
+.recap{margin-top:20px;font-weight:600}
+
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 28px);color:var(--navy);overflow:auto}
+dialog::backdrop{background:#0b1a4acc}
+.stripe{height:14px;background:repeating-linear-gradient(45deg,#d92a25 0 14px,#fff 14px 28px,#0b1a4a 28px 42px,#fff 42px 56px)}
+.dbody{padding:26px 26px 24px}
+.dbody h2{font-size:30px}
+.big{font:700 24px/1.25 var(--display);margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.main{background:var(--blue);color:#fff;border:1px solid var(--blue);border-radius:var(--r);padding:9px 20px;min-height:44px;font-weight:600}
+.main:hover{background:#0c2bab}
+.rec{border-top:1px solid var(--line);padding:16px 0}
+.rec .row{margin-top:12px;align-items:center}
+.rec p{overflow-wrap:anywhere}
+.danger{border-color:var(--red);color:var(--red)}
+
+@media (max-width:860px){
+  .page{display:block}
+  .side{position:static;height:auto;min-height:0;padding:16px 20px 12px;display:grid;grid-template-columns:1fr 170px;gap:6px 14px;align-items:center}
+  .brand{align-self:end;font-size:clamp(27px,8.4vw,44px)}
+  .mirror{grid-column:2;grid-row:1/3;height:190px}
+  .toy{flex-direction:column;align-items:flex-start;align-self:start;gap:8px;font-size:15px}
+  .ticket{display:none}
+  .pole{height:12px;min-height:0;z-index:2}
+  .fill{clip-path:inset(0 calc(100% - var(--p,0%)) 0 0)}
+  .work{padding:24px 16px 48px}
+  .step{margin-top:32px}
+  .cal{gap:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <aside class="side">
+    <p class="brand">Барбершоп</p>
+    <div class="mirror">
+      <svg id="face" viewBox="0 0 400 440" role="img" aria-label="Клиент перед зеркалом. Причёска меняется вместе с выбранной услугой.">
+        <defs>
+          <mask id="mHair" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="440">
+            <rect width="400" height="440" fill="#fff"/>
+            <path id="zHair" class="zig" pathLength="1" d="M40 50H360V100H40V150H360V200H40V250H360V300H40"/>
+            <path class="hand" fill="none" stroke="#000" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+          </mask>
+          <mask id="mBeard" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="440">
+            <rect width="400" height="440" fill="#fff"/>
+            <path id="zBeard" class="zig" pathLength="1" d="M80 235H320V285H80V335H320V385H80V430H320"/>
+            <path class="hand" fill="none" stroke="#000" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+          </mask>
+          <clipPath id="glass"><rect x="22" y="6" width="356" height="428" rx="178"/></clipPath>
+        </defs>
+        <rect x="22" y="6" width="356" height="428" rx="178" fill="#a9c1ff"/>
+        <g clip-path="url(#glass)">
+          <path d="M-20 300L300 -20H350L-20 350Z" fill="#c4d5ff"/>
+          <path d="M164 285h72v90h-72z" fill="#d99f7c"/>
+          <path d="M40 440C50 380 120 358 164 352Q200 380 236 352C280 358 350 380 360 440Z" fill="#fff"/>
+          <path d="M160 351Q200 383 240 351L243 361Q200 396 157 361Z" fill="#d92a25"/>
+          <ellipse cx="113" cy="215" rx="16" ry="26" fill="#d99f7c"/><ellipse cx="287" cy="215" rx="16" ry="26" fill="#d99f7c"/>
+          <path d="M116 170C116 100 150 72 200 72S284 100 284 170V235C284 300 240 335 200 335S116 300 116 235Z" fill="#f2c3a0"/>
+          <path id="shortHair" d="M111 192C102 108 140 58 204 56 270 56 299 108 289 192L279 192C279 162 270 142 252 132 216 142 172 140 146 128 130 142 122 162 121 192Z" fill="#1c2b5e"/>
+          <path id="stubble" d="M116 222C116 305 160 343 200 343S284 305 284 222C277 250 262 263 246 263 230 252 214 249 200 254 186 249 170 252 154 263 138 263 123 250 116 222Z" fill="#33437a"/>
+          <g fill="none" stroke="#0b1a4a" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M148 180Q164 170 180 179M220 179Q236 170 252 180" stroke-width="7"/>
+            <path d="M201 203L192 235Q200 242 209 236" stroke="#c4845f" stroke-width="5"/>
+          </g>
+          <circle cx="165" cy="201" r="6.5" fill="#0b1a4a"/><circle cx="235" cy="201" r="6.5" fill="#0b1a4a"/>
+          <g mask="url(#mBeard)">
+            <path id="longBeard" d="M112 222C98 320 138 412 200 426 262 412 302 320 288 222 280 255 262 264 246 260 230 248 214 246 200 252 186 246 170 248 154 260 138 264 120 255 112 222Z" fill="#0b1a4a"/>
+            <path d="M140 290Q150 350 182 390M200 305V405M260 290Q250 350 218 390" fill="none" stroke="#33437a" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <path d="M181 282Q200 294 219 282" fill="none" stroke="#f2a08c" stroke-width="7" stroke-linecap="round"/>
+          <g mask="url(#mHair)">
+            <path id="longHair" d="M88 288C56 200 62 38 200 26 338 38 344 200 312 288 300 302 283 290 284 262 291 220 284 182 262 158 230 172 170 170 140 152 118 176 109 220 116 262 117 290 100 302 88 288Z" fill="#0b1a4a"/>
+            <path d="M200 40Q130 62 100 150M206 40Q276 62 302 150M200 60Q160 90 148 138M208 60Q246 92 254 144M92 190Q88 230 98 272M308 190Q312 230 302 272" fill="none" stroke="#33437a" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <g id="bits"></g>
+        </g>
+        <rect x="22" y="6" width="356" height="428" rx="178" fill="none" stroke="#fff" stroke-width="8"/>
+        <g id="clipper" transform="translate(338 330)" pointer-events="none">
+          <path d="M-22 -6V-22h5v8h5v-8h5v8h5v-8h5v8h5v-8h5v8h5v-8h5V-6Z" fill="#dfe6fb" stroke="#0b1a4a" stroke-width="2"/>
+          <path d="M-24 -7H24L18 70Q17 82 6 82H-6Q-17 82 -18 70Z" fill="#d92a25" stroke="#0b1a4a" stroke-width="2"/>
+          <rect x="-6" y="14" width="12" height="26" rx="6" fill="#fff"/>
+        </g>
+      </svg>
+    </div>
+    <div class="toy"><p id="toyText">Зажмите и ведите машинкой по волосам</p><button type="button" id="regrow" hidden>Отрастить</button></div>
+    <dl class="ticket" id="ticket"></dl>
+  </aside>
+  <div class="pole" aria-hidden="true"><div class="fill" id="fill"></div></div>
+  <main class="work">
+    <div class="top"><h1>Запись онлайн</h1><button type="button" class="ghost" id="mine">Мои записи</button></div>
+    <section class="step" id="sService"><h2>Услуга</h2><div class="opts" id="services"></div><p class="err" id="eService" role="alert" hidden></p></section>
+    <section class="step" id="sMaster"><h2>Мастер</h2><div class="opts" id="masters"></div></section>
+    <section class="step" id="sDate"><h2>День</h2><div id="days"></div></section>
+    <section class="step" id="sTime"><h2>Время</h2><div id="times"></div><p class="err" id="eTime" role="alert" hidden></p></section>
+    <form class="step" id="form" novalidate>
+      <h2>Ваши контакты</h2>
+      <div class="fields">
+        <div><label for="name">Имя</label><input id="name" autocomplete="name" maxlength="60" aria-describedby="eName"><p class="err" id="eName" role="alert" hidden></p></div>
+        <div><label for="phone">Телефон</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="+7 900 123-45-67" aria-describedby="ePhone"><p class="err" id="ePhone" role="alert" hidden></p></div>
+      </div>
+      <p class="recap" id="recap" aria-live="polite"></p>
+      <button class="go" id="go">Записаться</button>
+      <p class="err" id="eForm" role="alert" hidden></p>
+    </form>
+  </main>
+</div>
+<dialog id="done" aria-labelledby="doneT"><div class="stripe"></div><div class="dbody" id="doneBody"></div></dialog>
+<dialog id="list" aria-labelledby="listT"><div class="stripe"></div><div class="dbody" id="listBody"></div></dialog>
+
+<script id="core">
+/* ============ НАСТРОЙКИ САЛОНА: меняйте здесь ============ */
+const SHOP = {
+  currency: '₽',
+  daysAhead: 90,          // на сколько дней вперёд открыта запись
+  step: 15,               // шаг времени, минут
+  closed: [],             // дни, когда закрыто для всех, например ['2027-01-01']
+  // off — выходные мастера: 1 = понедельник ... 7 = воскресенье
+  masters: [
+    {name: 'Тимур',  from: '10:00', to: '20:00', off: [1]},
+    {name: 'Артём',  from: '10:00', to: '20:00', off: [3]},
+    {name: 'Данила', from: '12:00', to: '21:00', off: [2, 7]},
+  ],
+  // look — что происходит с клиентом в зеркале
+  services: [
+    {name: 'Стрижка',            minutes: 45, price: 1800, look: 'cut-hair'},
+    {name: 'Стрижка машинкой',   minutes: 30, price: 1200, look: 'cut-hair buzz'},
+    {name: 'Стрижка и борода',   minutes: 75, price: 2500, look: 'cut-hair cut-beard'},
+    {name: 'Оформление бороды',  minutes: 30, price: 1000, look: 'cut-beard'},
+    {name: 'Бритьё',             minutes: 45, price: 1500, look: 'cut-beard clean'},
+    {name: 'Детская стрижка',    minutes: 45, price: 1300, look: 'cut-hair cut-beard clean'},
+  ],
+};
+/* ========================================================= */
+
+const KEY = 'barbershop.bookings.v1';
+const pad = n => String(n).padStart(2, '0');
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3);
+const toTime = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const findMaster = n => SHOP.masters.find(m => m.name === n);
+const findService = n => SHOP.services.find(s => s.name === n);
+const nowMin = d => d.getHours() * 60 + d.getMinutes();
+
+function parseDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const [y, m, d] = s.split('-').map(Number);
+  const r = new Date(y, m - 1, d, 12);
+  return iso(r) === s ? r : null;
+}
+function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return iso(d); }
+const weekday = s => parseDate(s).getDay() || 7;
+
+function load() {
+  try {
+    const a = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(a) ? a.filter(b => b && typeof b.id === 'string' && parseDate(b.date)
+      && /^\d{2}:\d{2}$/.test(b.time) && b.minutes > 0) : [];
+  } catch (e) { return []; }
+}
+function save(a) {
+  try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; }
+}
+const changed = () => window.dispatchEvent(new Event('salonchange'));
+function isActive(b, now) {
+  const today = iso(now);
+  return b.date > today || (b.date === today && toMin(b.time) + b.minutes > nowMin(now));
+}
+function started(b, now) {
+  const today = iso(now);
+  return b.date < today || (b.date === today && toMin(b.time) <= nowMin(now));
+}
+function dayProblem(date) {
+  if (!parseDate(date)) return 'Такой даты нет. Выберите день в календаре.';
+  const today = iso(new Date());
+  if (date < today) return 'Этот день уже прошёл. Выберите другой.';
+  if (date > addDays(today, SHOP.daysAhead)) return 'Запись открыта на ' + SHOP.daysAhead + ' дней вперёд. Выберите день поближе.';
+  if (SHOP.closed.includes(date)) return 'В этот день барбершоп закрыт. Выберите другой.';
+  return '';
+}
+function freeSlots(master, service, date, bookings) {
+  const m = findMaster(master), s = findService(service);
+  if (!m || !s || dayProblem(date) || m.off.includes(weekday(date))) return [];
+  const now = new Date(), min = date === iso(now) ? nowMin(now) : -1;
+  const busy = bookings.filter(b => b.master === master && b.date === date)
+    .map(b => [toMin(b.time), toMin(b.time) + b.minutes]);
+  const out = [];
+  for (let t = toMin(m.from); t + s.minutes <= toMin(m.to); t += SHOP.step)
+    if (t > min && !busy.some(([a, z]) => t < z && t + s.minutes > a)) out.push(toTime(t));
+  return out;
+}
+function cleanPhone(p) {
+  if (typeof p !== 'string' && typeof p !== 'number') return null;
+  const s = String(p).trim();
+  if (!/^\+?[\d\s().-]+$/.test(s)) return null;
+  let d = s.replace(/\D/g, '');
+  if (s[0] !== '+') {
+    if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1);
+    else if (d.length === 10 && /[79]/.test(d[0])) d = '7' + d;
+    else if (d.length < 11 || d[0] === '0') return null;
+  }
+  if (d[0] === '0' || d.length < 10 || d.length > 15 || (d[0] === '7' && d.length !== 11) || /^(\d)\1+$/.test(d)) return null;
+  return '+' + d;
+}
+function cleanName(n) {
+  if (typeof n !== 'string') return null;
+  const s = n.replace(/\s+/g, ' ').trim();
+  return s.length <= 60 && /\p{L}/u.test(s) ? s : null;
+}
+const NAME_ERR = 'Напишите имя буквами, до 60 знаков.';
+const PHONE_ERR = 'Проверьте номер. Нужен полный, с кодом страны: +7 900 123-45-67.';
+
+window.salon = {
+  masters: SHOP.masters.map(m => m.name),
+  services: SHOP.services.map(s => s.name),
+  slots: (master, service, date) => freeSlots(master, service, date, load()),
+  // Цена одинакова в любой день. Нужна наценка в выходные — добавьте её здесь по date.
+  price(service, date) { const s = findService(service); return s ? s.price : NaN; },
+  book(r) {
+    const no = error => ({ok: false, error});
+    r = r || {};
+    const s = findService(r.service), m = findMaster(r.master);
+    if (!s) return no('Такой услуги нет. Выберите услугу из списка.');
+    if (!m) return no('Такого мастера нет. Выберите мастера из списка.');
+    const bad = dayProblem(r.date);
+    if (bad) return no(bad);
+    if (m.off.includes(weekday(r.date))) return no(m.name + ' в этот день не работает. Выберите другой день или мастера.');
+    const name = cleanName(r.name), phone = cleanPhone(r.phone);
+    if (!name) return no(NAME_ERR);
+    if (!phone) return no(PHONE_ERR);
+    const all = load();
+    if (!freeSlots(m.name, s.name, r.date, all).includes(r.time)) return no('Это время недоступно. Выберите другое.');
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    all.push({id, master: m.name, service: s.name, date: r.date, time: r.time, minutes: s.minutes,
+      price: window.salon.price(s.name, r.date), name, phone});
+    if (!save(all)) return no('Браузер не дал сохранить запись. Выйдите из режима инкогнито или освободите место.');
+    changed();
+    return {ok: true, id};
+  },
+  cancel(id) {
+    const all = load(), b = all.find(x => x.id === id);
+    if (!b) return {ok: false, error: 'Запись не найдена. Возможно, она уже отменена.'};
+    if (started(b, new Date())) return {ok: false, error: 'Визит уже начался, отменить его нельзя.'};
+    if (!save(all.filter(x => x.id !== id))) return {ok: false, error: 'Браузер не дал сохранить отмену. Попробуйте ещё раз.'};
+    changed();
+    return {ok: true};
+  },
+  list() {
+    const now = new Date();
+    return load().filter(b => isActive(b, now)).sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
+  },
+};
+</script>
+
+<script id="ui">
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const money = n => n.toLocaleString('ru-RU') + ' ' + SHOP.currency;
+const MONTHS = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
+const MON = 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ');
+const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const WDL = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+const human = s => +s.slice(8) + ' ' + MONTHS[s.slice(5, 7) - 1];
+const dur = m => (m >= 60 ? Math.floor(m / 60) + ' ч ' : '') + (m % 60 ? m % 60 + ' мин' : '');
+const st = {service: '', master: '', date: '', auto: true, time: '', page: 0};
+
+/* Перерисовываем только изменившееся и не теряем фокус клавиатуры */
+function put(id, html) {
+  const el = $(id);
+  if (el._h === html) return;
+  const k = el.contains(document.activeElement) && document.activeElement.dataset.k;
+  el.innerHTML = el._h = html;
+  if (k) { const f = [...el.querySelectorAll('[data-k]')].find(x => x.dataset.k === k && !x.disabled); if (f) f.focus({preventScroll: true}); }
+}
+function fail(id, text) {
+  $(id).textContent = text || ''; $(id).hidden = !text;
+  const input = {eName: 'name', ePhone: 'phone'}[id];
+  if (input) $(input).setAttribute('aria-invalid', !!text);
+}
+/* время -> список свободных мастеров */
+function options(date, bookings) {
+  const map = {};
+  (st.master ? [st.master] : salon.masters).forEach(m =>
+    freeSlots(m, st.service, date, bookings).forEach(t => (map[t] = map[t] || []).push(m)));
+  return map;
+}
+function chosenMaster(bookings) {
+  if (st.master || !st.time) return st.master;
+  const load = m => bookings.filter(b => b.master === m && b.date === st.date).length;
+  return (options(st.date, bookings)[st.time] || []).slice().sort((a, b) => load(a) - load(b))[0] || '';
+}
+const monday = s => addDays(s, 1 - weekday(s));
+const pageOf = d => Math.floor(Math.round((parseDate(d) - parseDate(monday(iso(new Date())))) / 864e5) / 28);
+function nearest(bookings) {
+  const today = iso(new Date());
+  for (let i = 0; i <= SHOP.daysAhead; i++) { const d = addDays(today, i); if (Object.keys(options(d, bookings)).length) return d; }
+  return '';
+}
+const btn = (k, on, cls, inner, extra) => `<button type="button" class="${cls}" data-k="${esc(k)}" aria-pressed="${!!on}" ${extra || ''}>${inner}</button>`;
+
+function render() {
+  const bookings = load(), today = iso(new Date()), last = addDays(today, SHOP.daysAhead);
+  if (st.date && st.date < today) { st.date = ''; st.auto = true; st.time = ''; }
+  if (st.service && (!st.date || st.auto)) {
+    const d = nearest(bookings);
+    if (d !== st.date) { st.date = d; if (d) st.page = pageOf(d); }
+  }
+  const opts = st.service && st.date ? options(st.date, bookings) : {};
+  if (st.time && !opts[st.time]) {
+    fail('eTime', `Время ${st.time} больше не подходит. Выберите другое.`); st.time = '';
+  }
+
+  put('services', SHOP.services.map(s => btn(s.name, st.service === s.name, 'opt',
+    `<b>${esc(s.name)}</b><span class="sum">${money(salon.price(s.name, st.date || today))}</span><span>${dur(s.minutes)}</span>`)).join(''));
+
+  put('masters', btn('', !st.master, 'opt', '<b>Любой свободный</b><span class="week">Больше времени на выбор</span>') +
+    SHOP.masters.map(m => btn(m.name, st.master === m.name, 'opt',
+      `<b>${esc(m.name)}</b><span>${m.from}–${m.to}</span><span class="week">${WD.map((w, i) =>
+        `<i class="${m.off.includes(i + 1) ? 'off' : ''}">${w}</i>`).join('')}</span>`,
+      `aria-label="${esc(m.name)}, ${m.from}–${m.to}, выходной: ${m.off.map(o => WDL[o - 1]).join(', ') || 'нет'}"`)).join(''));
+
+  if (!st.service) {
+    put('days', '<p class="note">Выберите услугу, и здесь появятся свободные дни.</p>');
+    put('times', '<p class="note">Сначала выберите услугу и день.</p>');
+  } else {
+    const start = addDays(monday(today), st.page * 28), end = addDays(start, 27);
+    const a = start < today ? today : start, z = end > last ? last : end;
+    let cells = '';
+    for (let i = 0; i < 28; i++) {
+      const d = addDays(start, i);
+      if (d < today || d > last) { cells += '<span></span>'; continue; }
+      const n = Object.keys(options(d, bookings)).length, lvl = n > 24 ? 3 : n > 10 ? 2 : n ? 1 : 0;
+      cells += btn(d, st.date === d, 'day',
+        `<small>${d === today ? 'сегодня' : d.slice(8) === '01' || d === a ? MON[d.slice(5, 7) - 1] : ''}</small>${+d.slice(8)}<span class="gauge">${n ? [1, 2, 3].map(x => `<i class="${x <= lvl ? 'on' : ''}"></i>`).join('') : ''}</span>`,
+        `aria-label="${human(d)}, ${WDL[weekday(d) - 1]}, ${n ? 'свободных времён: ' + n : 'мест нет'}" ${n ? '' : 'disabled'}`);
+    }
+    put('days', `<div class="calbar"><p>${human(a)} – ${human(z)}</p>
+      <button type="button" class="ghost arrow" data-k="prev" aria-label="Раньше" ${st.page ? '' : 'disabled'}>←</button>
+      <button type="button" class="ghost arrow" data-k="next" aria-label="Позже" ${end < last ? '' : 'disabled'}>→</button></div>
+      <div class="cal">${WD.map(w => `<span class="wd" aria-hidden="true">${w}</span>`).join('')}${cells}</div>
+      <p class="note legend">Чем длиннее полоска под числом, тем больше свободного времени.</p>`);
+
+    const ts = Object.keys(opts).sort();
+    if (!ts.length) {
+      put('times', st.date ? `<p class="note">На ${human(st.date)} мест не осталось.</p><div class="row"><button type="button" class="ghost" data-k="near">Показать ближайший свободный день</button></div>`
+        : '<p class="note">Свободного времени пока нет. Попробуйте другого мастера.</p>');
+    } else {
+      const hours = [...new Set(ts.map(t => t.slice(0, 2)))];
+      put('times', `<p class="note" style="margin-bottom:12px">${human(st.date)}, ${WDL[weekday(st.date) - 1]}</p><div class="times">` + hours.map(h => {
+        let row = '';
+        for (let m = 0; m < 60; m += SHOP.step) { const t = h + ':' + pad(m);
+          row += opts[t] ? btn(t, st.time === t, 't', t) : `<span class="t" aria-hidden="true">${t}</span>`; }
+        return `<div class="hour">${row}</div>`; }).join('') + '</div>');
+    }
+  }
+
+  const s = findService(st.service), who = chosenMaster(bookings);
+  const when = st.date && st.time ? `${human(st.date)}, ${st.time}` : '';
+  const cost = s ? money(salon.price(s.name, st.date || today)) : '';
+  put('ticket', [['Услуга', s ? s.name : 'не выбрана'], ['Мастер', who || 'любой свободный'],
+    ['Когда', when || 'не выбрано'], ['Цена', cost || '—']].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join(''));
+  put('recap', when ? esc(`${s.name}, ${who}, ${when}. К оплате в барбершопе: ${cost}.`) : '');
+  $('go').textContent = when ? `Записаться на ${when}` : 'Записаться';
+  const n = salon.list().length;
+  $('mine').textContent = 'Мои записи' + (n ? ` (${n})` : '');
+  progress();
+  if ($('list').open) renderList();
+}
+function progress() {
+  const n = [st.service, st.service && st.date, st.time, cleanName($('name').value), cleanPhone($('phone').value)].filter(Boolean).length;
+  $('fill').style.setProperty('--p', n * 20 + '%');
+}
+
+/* Выбор */
+function pick(id, fn) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { fn(b.dataset.k); render(); } }); }
+pick('services', k => { st.service = k; fail('eService'); fail('eTime'); setLook(findService(k).look); });
+pick('masters', k => { st.master = k; fail('eTime'); });
+pick('days', k => {
+  if (k === 'prev') st.page--; else if (k === 'next') st.page++;
+  else { st.date = k; st.auto = false; fail('eTime'); }
+});
+pick('times', k => { if (k === 'near') { st.auto = true; st.date = ''; } else { st.time = k; } fail('eTime'); });
+$('name').addEventListener('input', () => { fail('eName'); progress(); });
+$('phone').addEventListener('input', () => { fail('ePhone'); progress(); });
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  fail('eForm');
+  const name = $('name').value, phone = $('phone').value;
+  const checks = [
+    ['eService', st.service ? '' : 'Выберите услугу.', 'sService'],
+    ['eTime', !st.service || st.time ? '' : 'Выберите время.', 'sTime'],
+    ['eName', cleanName(name) ? '' : NAME_ERR, 'name'],
+    ['ePhone', cleanPhone(phone) ? '' : PHONE_ERR, 'phone'],
+  ];
+  checks.forEach(c => fail(c[0], c[1]));
+  const bad = checks.find(c => c[1]);
+  if (bad) {
+    const el = $(bad[2]);
+    if (el.tagName === 'INPUT') el.focus();
+    else { el.scrollIntoView({block: 'start'}); const b = el.querySelector('button'); if (b) b.focus({preventScroll: true}); }
+    return;
+  }
+  const master = chosenMaster(load());
+  const r = salon.book({master, service: st.service, date: st.date, time: st.time, name, phone});
+  if (!r.ok) { render(); if (st.time) fail('eForm', r.error); else $('sTime').scrollIntoView({block: 'start'}); return; }
+  const b = salon.list().find(x => x.id === r.id);
+  st.time = '';
+  render();
+  $('doneBody').innerHTML = `<h2 id="doneT">Вы записаны</h2><p class="big">${human(b.date)}, ${WDL[weekday(b.date) - 1]}, ${b.time}</p>
+    <p>${esc(b.service)}, ${dur(b.minutes)}. Мастер ${esc(b.master)}. ${money(b.price)}.</p>
+    <p class="note" style="margin-top:10px">Посмотреть или отменить запись можно в этом же браузере, в разделе «Мои записи».</p>
+    <div class="row"><button type="button" class="main" data-close>Готово</button><button type="button" class="ghost" data-ics="${b.id}">Добавить в календарь</button></div>`;
+  $('done').showModal();
+});
+
+/* Мои записи */
+let asking = '', listErr = '';
+function renderList() {
+  const a = salon.list();
+  put('listBody', `<h2 id="listT">Мои записи</h2>${listErr ? `<p class="err" role="alert">${esc(listErr)}</p>` : ''}` + (a.length ? a.map(b => `<div class="rec">
+    <p class="big">${human(b.date)}, ${b.time}</p><p>${esc(b.service)}, мастер ${esc(b.master)}, ${money(b.price)}</p><p class="note">${esc(b.name)}, ${esc(b.phone)}</p>
+    <div class="row">${asking === b.id ? `<span>Отменить эту запись?</span><button type="button" class="ghost danger" data-k="yes" data-yes="${esc(b.id)}">Да, отменить</button><button type="button" class="ghost" data-no>Оставить</button>`
+      : `<button type="button" class="ghost" data-ics="${esc(b.id)}">Добавить в календарь</button>${started(b, new Date()) ? '' : `<button type="button" class="ghost danger" data-ask="${esc(b.id)}">Отменить</button>`}`}</div></div>`).join('')
+    : '<p class="note">Записей пока нет. Выберите услугу и время, и запись появится здесь.</p>') +
+    '<div class="row"><button type="button" class="main" data-close>Закрыть</button></div>');
+}
+$('mine').addEventListener('click', () => { asking = listErr = ''; renderList(); $('list').showModal(); });
+$('listBody').addEventListener('click', e => {
+  const d = (e.target.closest('button') || {dataset: {}}).dataset;
+  if (d.ask) { asking = d.ask; renderList(); $('listBody').querySelector('[data-no]').focus(); }
+  else if ('no' in d) { const id = asking; asking = ''; renderList(); const b = [...$('listBody').querySelectorAll('[data-ask]')].find(x => x.dataset.ask === id); if (b) b.focus(); }
+  else if (d.yes) { const r = salon.cancel(d.yes); asking = ''; listErr = r.ok ? '' : r.error; render(); $('listBody').querySelector('[data-close]').focus(); }
+});
+document.querySelectorAll('dialog').forEach(dl => dl.addEventListener('click', e => {
+  if (e.target === dl || e.target.closest('[data-close]')) dl.close();
+  const i = e.target.closest('[data-ics]'); if (i) ics(i.dataset.ics);
+}));
+function icsText(b) {
+  const f = t => b.date.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
+  const q = s => s.replace(/[\\;,]/g, '\\$&');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Barbershop//RU', 'BEGIN:VEVENT', 'UID:' + b.id + '@barbershop',
+    'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART:' + f(b.time), 'DTEND:' + f(toTime(toMin(b.time) + b.minutes)),
+    'SUMMARY:' + q('Барбершоп: ' + b.service), 'DESCRIPTION:' + q('Мастер ' + b.master), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+}
+function ics(id) {
+  const b = salon.list().find(x => x.id === id); if (!b) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([icsText(b)], {type: 'text/calendar'}));
+  a.download = 'barbershop-' + b.date + '.ics';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* Зеркало: клиента можно подстричь самому */
+const face = $('face'), hands = face.querySelectorAll('.hand'), NS = 'http://www.w3.org/2000/svg';
+let dots = [], total = 0, trail = '', cutting = false, prev = null;
+function setLook(look) {
+  face.setAttribute('class', look || '');
+  trail = ''; hands.forEach(h => h.removeAttribute('d')); dots = []; total = 0;
+  $('regrow').hidden = !look;
+  $('toyText').textContent = look ? 'Вот что изменится' : 'Зажмите и ведите машинкой по волосам';
+}
+function measure() {
+  const p = face.createSVGPoint();
+  for (p.x = 60; p.x < 345; p.x += 12) for (p.y = 25; p.y < 430; p.y += 12)
+    if ((!face.classList.contains('cut-hair') && $('longHair').isPointInFill(p)) ||
+        (!face.classList.contains('cut-beard') && $('longBeard').isPointInFill(p))) dots.push([p.x, p.y]);
+  total = dots.length;
+}
+function at(e) { const p = face.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(face.getScreenCTM().inverse()); }
+function snip(p) {
+  if (!total) return;
+  const a = prev || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.y - a.y) / 10)), before = dots.length;
+  for (let i = 0; i <= n; i++) { const x = a.x + (p.x - a.x) * i / n, y = a.y + (p.y - a.y) * i / n;
+    dots = dots.filter(d => Math.hypot(d[0] - x, d[1] - y) > 25); }
+  trail += (prev ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + (prev ? '' : 'l.1 0');
+  hands.forEach(h => h.setAttribute('d', trail));
+  prev = p;
+  if (dots.length === before) return;
+  $('regrow').hidden = false;
+  if ($('bits').childElementCount < 40 && !matchMedia('(prefers-reduced-motion:reduce)').matches) for (let i = 0; i < 2; i++) {
+    const r = document.createElementNS(NS, 'path');
+    r.setAttribute('d', `M${p.x + Math.random() * 30 - 15} ${p.y}q6 4 2 13`);
+    r.setAttribute('stroke', '#0b1a4a'); r.setAttribute('stroke-width', 4); r.setAttribute('fill', 'none'); r.setAttribute('class', 'bit');
+    r.style.transformOrigin = p.x + 'px ' + p.y + 'px'; r.style.setProperty('--dx', Math.random() * 60 - 30 + 'px');
+    r.addEventListener('animationend', () => r.remove()); $('bits').append(r);
+  }
+  const done = Math.round((1 - dots.length / total) * 100);
+  $('toyText').textContent = done < 92 ? `Срезано ${done}%` : 'Готово! Теперь ваша очередь';
+  if (done >= 92) { face.classList.add('cut-hair', 'cut-beard'); dots = []; total = 0; cutting = false; face.classList.remove('busy'); }
+}
+face.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  if (!total) measure();
+  cutting = true; prev = null; face.classList.add('busy');
+  try { face.setPointerCapture(e.pointerId); } catch (x) {}
+  snip(at(e));
+});
+face.addEventListener('pointermove', e => {
+  const p = at(e);
+  $('clipper').setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y + 8).toFixed(1)})`);
+  if (cutting) snip(p);
+});
+['pointerup', 'pointercancel'].forEach(n => face.addEventListener(n, () => { cutting = false; prev = null; face.classList.remove('busy'); }));
+$('regrow').addEventListener('click', () => { setLook(''); });
+
+/* Другая вкладка изменила записи или прошла минута */
+addEventListener('storage', render);
+addEventListener('salonchange', () => setTimeout(render));
+setInterval(render, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+render();
+</script>
+</body>
+</html>

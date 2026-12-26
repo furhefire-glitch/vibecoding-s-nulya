@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f12">
+<title>Барбершоп · онлайн-запись</title>
+<style>
+:root{
+  --bg:#0e0f12;--card:#16181d;--card2:#1e2128;--line:#2a2e37;
+  --text:#f4f4f5;--muted:#9ba1ad;--gold:#d9a441;--gold2:#f0c46a;
+  --danger:#ef5b5b;--ok:#3ecf8e;--r:16px;--gap:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:480px;margin:0 auto;padding:24px 16px 56px}
+header{text-align:center;padding:8px 0 22px}
+header h1{margin:0;font-size:24px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+header p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.rule{width:44px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2));margin:12px auto 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:var(--gap);animation:rise .35s ease both;transition:border-color .25s}
+.card.done{border-color:rgba(217,164,65,.45)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.step-title{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:17px;font-weight:600}
+.num{flex:0 0 28px;height:28px;border-radius:50%;background:var(--card2);color:var(--gold);display:grid;place-items:center;font-size:14px;font-weight:700}
+.done .num{background:var(--gold);color:#111}
+.hint{margin:-4px 0 12px;color:var(--muted);font-size:14px}
+.empty{color:var(--muted);margin:4px 0 0;font-size:15px}
+.opts{display:grid;gap:10px}
+.opts.two{grid-template-columns:1fr 1fr}
+.opt{appearance:none;width:100%;min-height:68px;padding:14px 16px;text-align:left;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;font:inherit;transition:background .2s,border-color .2s,transform .12s}
+.opt:active{transform:scale(.98)}
+.opt.sel{border-color:var(--gold);background:rgba(217,164,65,.12)}
+.opt-title{font-size:17px;font-weight:600}
+.opt-sub{font-size:14px;color:var(--muted)}
+.opt.sel .opt-sub{color:var(--gold2)}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.chip{appearance:none;min-height:70px;padding:8px 2px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;transition:background .2s,border-color .2s,opacity .2s,transform .12s}
+.chip:active{transform:scale(.97)}
+.chip:disabled{opacity:.3;cursor:not-allowed}
+.chip.sel{border-color:var(--gold);background:var(--gold);color:#111}
+.chip-wd{font-size:12px;color:var(--muted)}
+.chip.sel .chip-wd{color:#3a2a08}
+.chip-d{font-size:20px;font-weight:700;line-height:1.1}
+.chip-m{font-size:12px;color:var(--muted)}
+.chip.sel .chip-m{color:#3a2a08}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{appearance:none;min-height:52px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s,transform .12s}
+.slot:active{transform:scale(.97)}
+.slot.sel{background:var(--gold);border-color:var(--gold);color:#111}
+.summary{margin:0 0 14px;padding:12px 14px;background:var(--card2);border-radius:14px;border:1px solid var(--line)}
+.summary div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px}
+.summary div+div{border-top:1px solid var(--line)}
+.summary dt{color:var(--muted);margin:0}
+.summary dd{margin:0;text-align:right;font-weight:600}
+.old{color:var(--muted);font-weight:400}
+.badge{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:999px;background:rgba(62,207,142,.15);color:var(--ok);font-size:12px;font-weight:700}
+.field{display:block;margin:0 0 12px;font-size:14px;color:var(--muted)}
+.field input{display:block;width:100%;margin-top:6px;height:54px;padding:0 14px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;transition:border-color .2s}
+.field input:focus{outline:none;border-color:var(--gold)}
+.btn{appearance:none;display:block;width:100%;min-height:58px;margin-top:6px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#111;border:0;border-radius:14px;font:inherit;font-size:17px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:filter .2s,transform .12s,opacity .2s}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{appearance:none;min-height:44px;padding:0 16px;margin-top:10px;background:transparent;color:var(--danger);border:1px solid rgba(239,91,91,.4);border-radius:12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s}
+.btn-ghost:hover{background:rgba(239,91,91,.1)}
+.booking{padding:14px 0;border-top:1px solid var(--line)}
+.booking:first-of-type{border-top:0;padding-top:4px}
+.booking strong{font-size:16px}
+.muted{color:var(--muted);font-size:14px;margin-top:2px}
+.muted-small{display:block;margin-top:8px;color:var(--muted);font-size:13px}
+.notice{margin:0 0 var(--gap);padding:14px 16px;border-radius:14px;font-size:15px;font-weight:500;border:1px solid;animation:rise .3s ease both}
+.notice.ok{background:rgba(62,207,142,.1);border-color:rgba(62,207,142,.4);color:#b8f2d8}
+.notice.err{background:rgba(239,91,91,.1);border-color:rgba(239,91,91,.45);color:#ffc4c4}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media (max-width:360px){.chips{grid-template-columns:repeat(4,1fr)}.slots{grid-template-columns:repeat(3,1fr)}.opts.two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Барбершоп</h1>
+    <p>Онлайн-запись за минуту</p>
+    <div class="rule"></div>
+  </header>
+  <main id="app"></main>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  /* ===== ДАННЫЕ: ПРАВИЛА САЛОНА ===== */
+  var MASTERS = { "Тимур": [2, 3, 4, 5, 6], "Лена": [4, 5, 6, 0, 1] };
+  var SERVICES = {
+    "Стрижка": { minutes: 45, price: 1500, discount: true },
+    "Борода": { minutes: 30, price: 900, discount: true },
+    "Стрижка и борода": { minutes: 75, price: 2200, discount: true },
+    "Детская стрижка": { minutes: 30, price: 1000, discount: false }
+  };
+  var OPEN = 600, CLOSE = 1200, BREAK_FROM = 840, BREAK_TO = 900; // минуты от полуночи
+  var STEP = 15, CLEANING = 10;
+  var MIN_LEAD_MIN = 120, CANCEL_LEAD_MIN = 180, MAX_AHEAD_DAYS = 14, MAX_ACTIVE = 2;
+  var DISCOUNT_DAY = 2, DISCOUNT_RATE = 0.1; // вторник
+  var MIN_MS = 60000, DAY_MS = 86400000;
+  var STORAGE_KEY = "barber-bookings-v1";
+  var WEEK = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  var WEEK_MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
+  var MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
+  var memoryStore = null;
+  var state = { master: null, service: null, date: null, time: null, name: "", phone: "", notice: null };
+
+  /* ===== УТИЛИТЫ ===== */
+  // Дополняет число нулём слева
+  function pad(n) { return String(n).padStart(2, "0"); }
+  // Минуты от полуночи -> "HH:MM"
+  function toClock(min) { return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
+  // "HH:MM" -> минуты от полуночи или null
+  function fromClock(str) {
+    var m = /^(\d{2}):(\d{2})$/.exec(String(str));
+    return m ? (+m[1]) * 60 + (+m[2]) : null;
+  }
+  // Проверяет, что у объекта есть такой ключ
+  function hasKey(obj, key) {
+    return typeof key === "string" && Object.prototype.hasOwnProperty.call(obj, key);
+  }
+  // Ответ с ошибкой
+  function fail(message) { return { ok: false, error: message }; }
+  // Экранирует текст для вставки в HTML
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  // 1500 -> "1 500 ₽"
+  function fmtPrice(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + " ₽"; }
+
+  /* ===== ДАТЫ ===== */
+  // "2026-12-29" -> локальная дата или null
+  function parseDate(dateStr) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr));
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    var valid = d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+    return valid ? d : null;
+  }
+  // Локальная дата -> "2026-12-29"
+  function formatDate(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  // Момент начала записи в миллисекундах
+  function startMs(dateStr, minute) {
+    var d = parseDate(dateStr);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, minute).getTime();
+  }
+  // Дата в пределах от сегодня до +14 дней
+  function isBookableDate(dateStr, nowMs) {
+    var d = parseDate(dateStr);
+    if (!d) return false;
+    var today = new Date(nowMs);
+    today.setHours(0, 0, 0, 0);
+    var days = Math.round((d - today) / DAY_MS);
+    return days >= 0 && days <= MAX_AHEAD_DAYS;
+  }
+  // Работает ли мастер в этот день
+  function worksOn(master, dateStr) {
+    return MASTERS[master].indexOf(parseDate(dateStr).getDay()) !== -1;
+  }
+  // "Вт, Ср, Чт, Пт, Сб"
+  function daysLabel(days) {
+    return WEEK_MON_FIRST.filter(function (d) { return days.indexOf(d) !== -1; })
+      .map(function (d) { return WEEK[d]; }).join(", ");
+  }
+  // "Пт, 25 дек"
+  function dayLabel(dateStr) {
+    var d = parseDate(dateStr);
+    return WEEK[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()];
+  }
+
+  /* ===== РАСПИСАНИЕ: ПРАВИЛА СВОБОДНОГО ВРЕМЕНИ ===== */
+  // Мастер, услуга и дата известны и корректны
+  function validInput(master, service, dateStr) {
+    return hasKey(MASTERS, master) && hasKey(SERVICES, service) && parseDate(dateStr) !== null;
+  }
+  // Услуга целиком до перерыва или после него и до закрытия
+  function fitsHours(start, duration) {
+    var end = start + duration;
+    var beforeBreak = end <= BREAK_FROM;
+    var afterBreak = start >= BREAK_TO && end <= CLOSE;
+    return start >= OPEN && (beforeBreak || afterBreak);
+  }
+  // Пересекаются ли два интервала
+  function overlaps(aFrom, aTo, bFrom, bTo) {
+    return aFrom < bTo && bFrom < aTo;
+  }
+  // Свободен ли мастер с учётом уборки 10 минут после каждого клиента
+  function isFree(master, dateStr, start, duration, bookings) {
+    var to = start + duration + CLEANING;
+    return bookings.every(function (b) {
+      if (b.cancelled || b.master !== master || b.date !== dateStr) return true;
+      return !overlaps(start, to, b.start, b.start + b.duration + CLEANING);
+    });
+  }
+  // Список свободных стартов "HH:MM" для мастера, услуги и даты
+  function slotsFor(master, service, dateStr, bookings, nowMs) {
+    if (!validInput(master, service, dateStr) || !worksOn(master, dateStr)) return [];
+    if (!isBookableDate(dateStr, nowMs)) return [];
+    var duration = SERVICES[service].minutes;
+    var out = [];
+    for (var t = OPEN; t < CLOSE; t += STEP) {
+      var leadOk = startMs(dateStr, t) - nowMs >= MIN_LEAD_MIN * MIN_MS;
+      if (leadOk && fitsHours(t, duration) && isFree(master, dateStr, t, duration, bookings)) {
+        out.push(toClock(t));
+      }
+    }
+    return out;
+  }
+  // Цена с учётом скидки 10% по вторникам (кроме детской стрижки)
+  function priceFor(service, dateStr) {
+    if (!hasKey(SERVICES, service) || parseDate(dateStr) === null) return NaN;
+    var s = SERVICES[service];
+    var discountDay = parseDate(dateStr).getDay() === DISCOUNT_DAY && s.discount;
+    return discountDay ? Math.round(s.price * (1 - DISCOUNT_RATE)) : s.price;
+  }
+
+  /* ===== ХРАНЕНИЕ ===== */
+  // Все записи из браузера (при сбое хранилища — из памяти вкладки)
+  function loadBookings() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return memoryStore ? memoryStore.slice() : [];
+    }
+  }
+  // Сохраняет записи в браузере
+  function saveBookings(list) {
+    memoryStore = list.slice();
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    } catch (e) {
+      // хранилище недоступно: записи остаются в памяти вкладки
+    }
+  }
+  // Номер телефона -> 10 цифр или null
+  function normalizePhone(value) {
+    var digits = String(value || "").replace(/\D/g, "");
+    if (digits.length === 11 && (digits[0] === "7" || digits[0] === "8")) digits = digits.slice(1);
+    return digits.length === 10 ? digits : null;
+  }
+  // Момент начала существующей записи
+  function bookingStart(b) { return startMs(b.date, b.start); }
+  // Запись действует: не отменена и ещё не началась
+  function isActive(b, nowMs) { return !b.cancelled && bookingStart(b) > nowMs; }
+  // Сколько действующих записей на номер
+  function countActiveForPhone(bookings, phone, nowMs) {
+    return bookings.filter(function (b) { return b.phone === phone && isActive(b, nowMs); }).length;
+  }
+  // Публичный вид записи для list()
+  function publicView(b) {
+    return { id: b.id, master: b.master, service: b.service, date: b.date, time: b.time,
+      duration: b.duration, price: b.price, name: b.name, phone: b.phone };
+  }
+  // Новый идентификатор записи
+  function newId() {
+    return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  /* ===== ЗАПИСЬ ===== */
+  // Проверка входных данных записи
+  function parseRequest(req) {
+    if (!req || typeof req !== "object") return fail("Не переданы данные записи");
+    if (!hasKey(MASTERS, req.master)) return fail("Выберите мастера");
+    if (!hasKey(SERVICES, req.service)) return fail("Выберите услугу");
+    if (parseDate(req.date) === null) return fail("Выберите дату");
+    var start = fromClock(req.time);
+    if (start === null) return fail("Выберите время");
+    var name = String(req.name || "").trim();
+    if (!name || name.length > 40) return fail("Укажите имя (до 40 символов)");
+    var phone = normalizePhone(req.phone);
+    if (!phone) return fail("Укажите телефон из 10 цифр");
+    return { ok: true, data: { master: req.master, service: req.service, date: req.date,
+      time: req.time, start: start, name: name, phone: phone } };
+  }
+  // Создаёт запись, если слот свободен и лимиты соблюдены
+  function book(req) {
+    var parsed = parseRequest(req);
+    if (!parsed.ok) return parsed;
+    var d = parsed.data;
+    var nowMs = Date.now();
+    var bookings = loadBookings();
+    if (countActiveForPhone(bookings, d.phone, nowMs) >= MAX_ACTIVE) {
+      return fail("На этот номер уже 2 действующие записи");
+    }
+    var free = slotsFor(d.master, d.service, d.date, bookings, nowMs);
+    if (free.indexOf(d.time) === -1) return fail("Это время недоступно: занято или вне графика");
+    var record = { id: newId(), master: d.master, service: d.service, date: d.date, time: d.time,
+      start: d.start, duration: SERVICES[d.service].minutes, price: priceFor(d.service, d.date),
+      name: d.name, phone: d.phone, cancelled: false, createdAt: nowMs };
+    bookings.push(record);
+    saveBookings(bookings);
+    return { ok: true, id: record.id };
+  }
+
+  /* ===== ОТМЕНА ===== */
+  // Отмена не позже чем за 3 часа до начала
+  function cancel(id) {
+    var bookings = loadBookings();
+    var rec = bookings.filter(function (b) { return String(b.id) === String(id) && !b.cancelled; })[0];
+    if (!rec) return fail("Запись не найдена");
+    var untilStart = bookingStart(rec) - Date.now();
+    if (untilStart <= 0) return fail("Запись уже прошла");
+    if (untilStart < CANCEL_LEAD_MIN * MIN_MS) return fail("Отменить можно не позже чем за 3 часа до начала");
+    rec.cancelled = true;
+    saveBookings(bookings);
+    return { ok: true };
+  }
+  // Действующие записи, по времени начала
+  function list() {
+    var nowMs = Date.now();
+    return loadBookings()
+      .filter(function (b) { return isActive(b, nowMs); })
+      .sort(function (a, b) { return bookingStart(a) - bookingStart(b); })
+      .map(publicView);
+  }
+
+  /* ===== ЭКРАН: РАЗМЕТКА ===== */
+  // Одна карточка шага с номером
+  function card(num, title, body, done) {
+    return '<section class="card' + (done ? " done" : "") + '"><h2 class="step-title"><span class="num">' +
+      num + "</span>" + title + "</h2>" + body + "</section>";
+  }
+  // Кнопка выбора с подписью
+  function optBtn(act, value, sub, selected) {
+    return '<button type="button" class="opt' + (selected ? " sel" : "") + '" data-act="' + act +
+      '" data-value="' + esc(value) + '"><span class="opt-title">' + esc(value) +
+      '</span><span class="opt-sub">' + esc(sub) + "</span></button>";
+  }
+  // Шаг 1: мастер
+  function masterStep() {
+    var items = Object.keys(MASTERS).map(function (name) {
+      return optBtn("master", name, daysLabel(MASTERS[name]), state.master === name);
+    }).join("");
+    return card(1, "Мастер", '<div class="opts two">' + items + "</div>", !!state.master);
+  }
+  // Шаг 2: услуга
+  function serviceStep() {
+    var items = Object.keys(SERVICES).map(function (name) {
+      var s = SERVICES[name];
+      return optBtn("service", name, s.minutes + " мин · " + fmtPrice(s.price), state.service === name);
+    }).join("");
+    return card(2, "Услуга", '<div class="opts">' + items + "</div>", !!state.service);
+  }
+  // Одна дата в полоске дат
+  function dayChip(d, free, selected) {
+    var ds = formatDate(d);
+    return '<button type="button" class="chip' + (selected ? " sel" : "") + '" data-act="date" data-value="' +
+      ds + '"' + (free ? "" : " disabled") + '><span class="chip-wd">' + WEEK[d.getDay()] +
+      '</span><span class="chip-d">' + d.getDate() + '</span><span class="chip-m">' +
+      MONTHS[d.getMonth()] + "</span></button>";
+  }
+  // Полоска из 15 дат: сегодня и 14 дней вперёд
+  function dateChips() {
+    var nowMs = Date.now();
+    var bookings = loadBookings();
+    var today = new Date(nowMs);
+    today.setHours(0, 0, 0, 0);
+    var html = "";
+    for (var i = 0; i <= MAX_AHEAD_DAYS; i++) {
+      var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      var ds = formatDate(d);
+      var free = slotsFor(state.master, state.service, ds, bookings, nowMs).length > 0;
+      html += dayChip(d, free, state.date === ds);
+    }
+    return '<div class="chips">' + html + "</div>";
+  }
+  // Шаг 3: дата
+  function dateStep() {
+    var hint = '<p class="hint">Во вторник скидка 10% на все услуги, кроме детской стрижки.</p>';
+    return card(3, "Дата", hint + dateChips(), !!state.date);
+  }
+  // Шаг 4: время
+  function timeStep() {
+    var slots = slotsFor(state.master, state.service, state.date, loadBookings(), Date.now());
+    var body = slots.length
+      ? '<div class="slots">' + slots.map(function (t) {
+          return '<button type="button" class="slot' + (state.time === t ? " sel" : "") +
+            '" data-act="time" data-value="' + t + '">' + t + "</button>";
+        }).join("") + "</div>"
+      : '<p class="empty">На этот день свободного времени нет. Выберите другую дату.</p>';
+    return card(4, "Время", body, !!state.time);
+  }
+  // Строка сводки
+  function row(label, valueHtml) {
+    return "<div><dt>" + esc(label) + "</dt><dd>" + valueHtml + "</dd></div>";
+  }
+  // Сводка выбора с ценой
+  function summaryHtml() {
+    var base = SERVICES[state.service].price;
+    var price = priceFor(state.service, state.date);
+    var priceHtml = price === base
+      ? fmtPrice(price)
+      : '<span class="old"><s>' + fmtPrice(base) + "</s></span> " + fmtPrice(price) + '<span class="badge">−10%</span>';
+    return '<dl class="summary">' + row("Мастер", esc(state.master)) + row("Услуга", esc(state.service)) +
+      row("Когда", esc(dayLabel(state.date) + ", " + state.time)) + row("Стоимость", priceHtml) + "</dl>";
+  }
+  // Шаг 5: контакты и подтверждение
+  function contactStep() {
+    var body = summaryHtml() +
+      '<label class="field">Имя<input type="text" data-field="name" maxlength="40" autocomplete="given-name" value="' +
+      esc(state.name) + '"></label>' +
+      '<label class="field">Телефон<input type="tel" data-field="phone" inputmode="tel" autocomplete="tel" ' +
+      'placeholder="+7 900 000-00-00" value="' + esc(state.phone) + '"></label>' +
+      '<button type="button" class="btn" data-act="submit">Записаться</button>';
+    return card(5, "Контакты", body, false);
+  }
+  // Уведомление об успехе или ошибке
+  function noticeHtml() {
+    if (!state.notice) return "";
+    return '<div class="notice ' + state.notice.type + '" role="status">' + esc(state.notice.text) + "</div>";
+  }
+  // Строка записи в блоке "Мои записи"
+  function bookingRow(b, nowMs) {
+    var canCancel = bookingStart(b) - nowMs >= CANCEL_LEAD_MIN * MIN_MS;
+    var action = canCancel
+      ? '<button type="button" class="btn-ghost" data-act="cancel" data-value="' + esc(b.id) + '">Отменить запись</button>'
+      : '<span class="muted-small">Отмена возможна не позже чем за 3 часа до начала</span>';
+    return '<article class="booking"><strong>' + esc(b.service) + "</strong> · " + esc(b.master) +
+      '<div class="muted">' + esc(dayLabel(b.date)) + ", " + esc(b.time) + " · " + fmtPrice(b.price) + "</div>" +
+      action + "</article>";
+  }
+  // Блок "Мои записи"
+  function myBookingsHtml() {
+    var nowMs = Date.now();
+    var items = loadBookings()
+      .filter(function (b) { return isActive(b, nowMs); })
+      .sort(function (a, b) { return bookingStart(a) - bookingStart(b); })
+      .map(function (b) { return bookingRow(b, nowMs); }).join("");
+    return '<section class="card"><h2 class="step-title">Мои записи</h2>' +
+      (items || '<p class="empty">Записей пока нет</p>') + "</section>";
+  }
+
+  /* ===== ЭКРАН: ОТРИСОВКА И СОБЫТИЯ ===== */
+  // Перерисовка страницы из состояния
+  function render() {
+    var app = document.getElementById("app");
+    if (!app) return;
+    var parts = [noticeHtml(), masterStep()];
+    if (state.master) parts.push(serviceStep());
+    if (state.master && state.service) parts.push(dateStep());
+    if (state.date) parts.push(timeStep());
+    if (state.time) parts.push(contactStep());
+    parts.push(myBookingsHtml());
+    app.innerHTML = parts.join("");
+  }
+  // Меняет выбор и сбрасывает зависимые шаги
+  function setChoice(patch) {
+    Object.assign(state, patch, { notice: null });
+    render();
+  }
+  // Отправка формы записи
+  function submitBooking() {
+    var res = book({ master: state.master, service: state.service, date: state.date,
+      time: state.time, name: state.name, phone: state.phone });
+    if (!res.ok) {
+      state.notice = { type: "err", text: res.error };
+      render();
+      scrollToNotice();
+      return;
+    }
+    state.notice = { type: "ok", text: "Вы записаны: " + state.service + ", " + dayLabel(state.date) +
+      " в " + state.time + ", мастер " + state.master + "." };
+    Object.assign(state, { master: null, service: null, date: null, time: null, name: "", phone: "" });
+    render();
+    if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
+  }
+  // Отмена записи после подтверждения
+  function cancelBooking(id) {
+    if (typeof window.confirm === "function" && !window.confirm("Отменить запись?")) return;
+    var res = cancel(id);
+    state.notice = res.ok ? { type: "ok", text: "Запись отменена." } : { type: "err", text: res.error };
+    render();
+    scrollToNotice();
+  }
+  // Показывает уведомление, если оно есть на экране
+  function scrollToNotice() {
+    var el = document.querySelector(".notice");
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
+  }
+  var ACTIONS = {
+    master: function (v) { setChoice({ master: v, date: null, time: null }); },
+    service: function (v) { setChoice({ service: v, date: null, time: null }); },
+    date: function (v) { setChoice({ date: v, time: null }); },
+    time: function (v) { setChoice({ time: v }); },
+    submit: function () { submitBooking(); },
+    cancel: function (v) { cancelBooking(v); }
+  };
+  // Клик по элементу с data-act
+  function onClick(e) {
+    var el = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!el || !ACTIONS[el.dataset.act]) return;
+    ACTIONS[el.dataset.act](el.dataset.value);
+  }
+  // Ввод имени и телефона сохраняется без перерисовки
+  function onInput(e) {
+    var field = e.target && e.target.dataset ? e.target.dataset.field : null;
+    if (field === "name" || field === "phone") state[field] = e.target.value;
+  }
+  // Запуск страницы
+  function init() {
+    if (typeof document === "undefined" || !document.getElementById("app")) return;
+    document.addEventListener("click", onClick);
+    document.addEventListener("input", onInput);
+    render();
+  }
+
+  /* ===== ПУБЛИЧНЫЙ API ДЛЯ ПРОВЕРКИ ===== */
+  window.salon = {
+    masters: Object.keys(MASTERS),
+    services: Object.keys(SERVICES),
+    slots: function (master, service, date) {
+      return slotsFor(master, service, date, loadBookings(), Date.now());
+    },
+    price: priceFor,
+    book: book,
+    cancel: cancel,
+    list: list
+  };
+  init();
+}());
+</script>
+</body>
+</html>

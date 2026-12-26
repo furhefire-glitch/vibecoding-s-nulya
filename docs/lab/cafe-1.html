@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Зерно — кофейня и обжарка</title>
+<meta name="description" content="Кофейня «Зерно»: свежая обжарка, спокойное утро и выпечка из своей печи.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='10' ry='14' fill='%23b4532a' transform='rotate(35 16 16)'/%3E%3Cpath d='M23 7C14 11 19 20 9 25' stroke='%23f3eadb' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Prata&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1f120c;
+  --espresso:#2b1a12;
+  --cream:#f3eadb;
+  --paper:#faf5ec;
+  --clay:#b4532a;
+  --clay-dark:#8f3d1c;
+  --gold:#d9a35b;
+  --sage:#5f6b4a;
+  --muted:#6f5b4d;
+  --display:'Prata',Georgia,serif;
+  --body:'Manrope',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font-family:var(--body);background:var(--paper);color:var(--ink);line-height:1.65;overflow-x:hidden}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.15}
+h2{font-size:clamp(2rem,4.6vw,3.4rem)}
+.wrap{width:min(1160px,100% - 40px);margin-inline:auto}
+.eyebrow{display:flex;align-items:center;gap:12px;font-size:.78rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--clay);margin-bottom:18px}
+.eyebrow::before{content:"";width:34px;height:2px;background:currentColor}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:15px 28px;border-radius:100px;font:700 .95rem var(--body);text-decoration:none;border:1.5px solid transparent;cursor:pointer;transition:transform .25s,background .25s,color .25s}
+.btn:hover{transform:translateY(-2px)}
+.btn-fill{background:var(--clay);color:#fff}
+.btn-fill:hover{background:var(--clay-dark)}
+.btn-line{border-color:rgba(243,234,219,.4);color:var(--cream)}
+.btn-line:hover{background:var(--cream);color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* шапка */
+header{position:fixed;inset:0 0 auto 0;z-index:20;color:var(--cream);transition:background .3s,box-shadow .3s}
+header.solid{background:rgba(31,18,12,.94);backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:76px}
+.logo{display:flex;align-items:center;gap:10px;font:1.6rem var(--display);text-decoration:none}
+nav ul{display:flex;gap:32px;list-style:none}
+nav a{text-decoration:none;font-size:.92rem;font-weight:600;opacity:.82;padding:6px 0;border-bottom:2px solid transparent}
+nav a:hover{opacity:1;border-color:var(--gold)}
+.burger{display:none;background:none;border:1px solid rgba(243,234,219,.35);border-radius:10px;color:inherit;width:44px;height:44px;font-size:1.25rem;cursor:pointer}
+
+/* первый экран */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:120px 0 80px;color:var(--cream);
+  background:radial-gradient(circle at 76% 45%,#6b3a20 0,transparent 42%),radial-gradient(circle at 10% 100%,#4a2413 0,transparent 45%),var(--ink)}
+.hero .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(2.7rem,6.8vw,5.6rem);margin-bottom:26px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p{max-width:470px;font-size:1.12rem;opacity:.85;margin-bottom:36px}
+.hero .eyebrow{color:var(--gold)}
+.actions{display:flex;flex-wrap:wrap;gap:14px}
+.status{display:inline-flex;align-items:center;gap:10px;margin-top:34px;font-size:.9rem;opacity:.85}
+.dot{width:9px;height:9px;border-radius:50%;background:#8a776a}
+.dot.on{background:#8fd18a;box-shadow:0 0 0 5px rgba(143,209,138,.18)}
+.art{width:100%;max-width:520px;margin-inline:auto;display:block}
+.steam path{fill:none;stroke:var(--cream);stroke-width:7;stroke-linecap:round;opacity:0;stroke-dasharray:70 160;animation:steam 4.2s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:1.3s}
+.steam path:nth-child(3){animation-delay:2.4s}
+@keyframes steam{0%{stroke-dashoffset:70;opacity:0}30%{opacity:.5}100%{stroke-dashoffset:-160;opacity:0}}
+.float{animation:float 7s ease-in-out infinite}
+.float.b{animation-delay:-2.5s}
+.float.c{animation-delay:-4.5s}
+@keyframes float{50%{transform:translateY(-14px)}}
+
+/* бегущая строка */
+.ticker{background:var(--clay);color:#fff;overflow:hidden;white-space:nowrap;padding:14px 0;font-family:var(--display);font-size:1.15rem}
+.ticker div{display:inline-block;animation:run 60s linear infinite}
+.ticker span{display:inline-block;padding:0 26px}
+.ticker span::after{content:"✦";margin-left:52px;opacity:.6;font-size:.8rem}
+@keyframes run{to{transform:translateX(-50%)}}
+
+section{padding:110px 0}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-bottom:52px}
+.head p{max-width:380px;color:var(--muted)}
+
+/* меню */
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+.tabs button{font:600 .92rem var(--body);padding:11px 22px;border-radius:100px;border:1.5px solid #d8c8b1;background:none;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--espresso);border-color:var(--espresso);color:var(--cream)}
+.menu{display:grid;grid-template-columns:1fr 1fr;column-gap:70px}
+.menu[hidden]{display:none}
+.item{padding:22px 0;border-bottom:1px solid #e3d6c2}
+.item .top{display:flex;align-items:baseline;gap:12px}
+.item h3{font-size:1.3rem}
+.item .dots{flex:1;border-bottom:2px dotted #cbb89d;min-width:20px}
+.item b{font-size:1.05rem;white-space:nowrap}
+.item p{color:var(--muted);font-size:.93rem;margin-top:4px}
+.tag{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:20px;background:var(--sage);color:#fff;font-size:.7rem;font-weight:700;vertical-align:middle}
+
+/* сорта */
+.beans{background:var(--cream)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.card{background:var(--paper);border-radius:24px;padding:26px;border:1px solid #e3d6c2;transition:transform .35s,box-shadow .35s}
+.card:hover{transform:translateY(-8px);box-shadow:0 26px 50px -24px rgba(43,26,18,.45)}
+.card svg{width:100%;height:230px;display:block;margin-bottom:20px}
+.card h3{font-size:1.45rem;margin-bottom:6px}
+.card .notes{color:var(--muted);font-size:.93rem;margin-bottom:20px;min-height:3.3em}
+.meter{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:12px;font-size:.8rem;font-weight:600;margin-top:8px}
+.meter i{display:flex;gap:5px}
+.meter i s{height:7px;flex:1;border-radius:4px;background:#e0d2bc}
+.meter i s.f{background:var(--clay)}
+
+/* путь зерна */
+.path{background:var(--espresso);color:var(--cream)}
+.path .head p{color:#cdb9a6}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;border-top:1px solid rgba(243,234,219,.22);padding-top:28px;position:relative;display:flex;flex-direction:column}
+.steps li::before{content:"";position:absolute;top:-6px;left:0;width:11px;height:11px;border-radius:50%;background:var(--gold)}
+.steps li::after{content:"0" counter(s);display:block;font:3.6rem var(--display);color:transparent;-webkit-text-stroke:1px var(--gold);margin-bottom:10px;order:-1}
+.steps h3{font-size:1.35rem;margin-bottom:8px}
+.steps p{font-size:.93rem;color:#cdb9a6}
+
+/* подбор напитка */
+.picker{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center}
+fieldset{border:0;margin-bottom:26px}
+legend{font-weight:700;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips label{cursor:pointer;position:relative}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:block;padding:10px 20px;border-radius:100px;border:1.5px solid #d8c8b1;font-weight:600;font-size:.9rem;transition:.2s}
+.chips input:checked+span{background:var(--clay);border-color:var(--clay);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.result{background:var(--espresso);color:var(--cream);border-radius:32px;padding:48px 40px;text-align:center;min-height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.result svg{width:190px;height:190px;margin-bottom:20px}
+.result small{letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700;font-size:.72rem}
+.result h3{font-size:2.2rem;margin:8px 0 10px}
+.result p{max-width:340px;color:#d8c6b4}
+.result strong{margin-top:18px;font-size:1.2rem}
+#liquid{transition:fill .5s}
+#foam{transition:opacity .5s}
+#ice{transition:opacity .4s}
+
+/* визит */
+.visit{background:var(--cream)}
+.visit .grid{display:grid;grid-template-columns:1fr 1.15fr;gap:50px}
+dl{margin:28px 0 34px}
+dl div{display:flex;justify-content:space-between;gap:20px;padding:13px 0;border-bottom:1px solid #dccbb1}
+dl div.today{font-weight:700;color:var(--clay-dark)}
+address{font-style:normal;margin-bottom:28px}
+.map{width:100%;height:100%;min-height:380px;border-radius:28px;display:block}
+.pulse{animation:pulse 2.4s ease-out infinite;transform-origin:430px 250px}
+@keyframes pulse{from{transform:scale(.4);opacity:.8}to{transform:scale(2.4);opacity:0}}
+
+footer{background:var(--ink);color:var(--cream);padding:70px 0 36px}
+footer .big{font:clamp(5rem,22vw,17rem)/1 var(--display);text-align:center;color:transparent;-webkit-text-stroke:1px rgba(217,163,91,.5)}
+footer .row{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:30px;font-size:.88rem;opacity:.7}
+
+.js .reveal{opacity:0;transform:translateY(34px);transition:opacity .8s,transform .8s}
+.js .reveal.in{opacity:1;transform:none}
+
+@media(max-width:900px){
+  .hero .grid,.picker,.visit .grid{grid-template-columns:1fr}
+  .hero .art{max-width:360px}
+  .cards{grid-template-columns:1fr;max-width:440px;margin-inline:auto}
+  .steps{grid-template-columns:1fr 1fr}
+  .menu{grid-template-columns:1fr}
+  section{padding:80px 0}
+  .js .burger{display:block}
+  .js nav{display:none;position:absolute;left:0;right:0;top:76px;background:var(--ink);padding:10px 20px 24px}
+  .js nav.open{display:block}
+  nav ul{flex-direction:column;gap:12px}
+  html:not(.js) nav{display:none}
+}
+@media(max-width:520px){
+  .steps{grid-template-columns:1fr}
+  .result{padding:36px 22px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .js .reveal{opacity:1;transform:none}
+  .steam path{opacity:.35;stroke-dasharray:none}
+}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js')</script>
+
+<header id="header">
+  <div class="wrap bar">
+    <a class="logo" href="#top">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="10" ry="14" fill="#d9a35b" transform="rotate(35 16 16)"/><path d="M23 7C14 11 19 20 9 25" stroke="#1f120c" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+      Зерно
+    </a>
+    <nav id="nav" aria-label="Основное меню">
+      <ul>
+        <li><a href="#menu">Меню</a></li>
+        <li><a href="#beans">Зёрна</a></li>
+        <li><a href="#path">Обжарка</a></li>
+        <li><a href="#pick">Что выпить</a></li>
+        <li><a href="#visit">В гости</a></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="nav">☰</button>
+  </div>
+</header>
+
+<main id="top">
+<div class="hero">
+  <div class="wrap grid">
+    <div>
+      <div class="eyebrow">Кофейня и своя обжарка</div>
+      <h1>Утро начинается с&nbsp;<em>зерна</em></h1>
+      <p>Обжариваем маленькими партиями, мелем перед каждой чашкой и никуда вас не торопим. Приходите за кофе, оставайтесь за булочкой.</p>
+      <div class="actions">
+        <a class="btn btn-fill" href="#menu">Смотреть меню</a>
+        <a class="btn btn-line" href="#visit">Как нас найти</a>
+      </div>
+      <div class="status"><span class="dot" id="dot"></span><span id="status">Ежедневно с раннего утра</span></div>
+    </div>
+
+    <svg class="art" viewBox="0 0 500 500" role="img" aria-label="Чашка горячего кофе с паром и кофейными зёрнами">
+      <defs>
+        <linearGradient id="cupG" x1="0" x2="1"><stop offset="0" stop-color="#fbf4e8"/><stop offset=".65" stop-color="#eadcc4"/><stop offset="1" stop-color="#bfa98a"/></linearGradient>
+        <radialGradient id="cremaG"><stop offset="0" stop-color="#e6b577"/><stop offset=".6" stop-color="#b9743c"/><stop offset="1" stop-color="#6d3517"/></radialGradient>
+        <g id="bean"><ellipse rx="17" ry="25" fill="#7a4225"/><path d="M3-23C-13-6 12 6-4 23" fill="none" stroke="#2b1a12" stroke-width="4" stroke-linecap="round"/></g>
+      </defs>
+      <circle cx="250" cy="260" r="205" fill="none" stroke="#d9a35b" stroke-opacity=".25"/>
+      <circle cx="250" cy="260" r="240" fill="none" stroke="#d9a35b" stroke-opacity=".12" stroke-dasharray="3 9"/>
+      <g class="steam">
+        <path d="M205 210C175 170 232 145 205 100S215 50 222 30"/>
+        <path d="M255 205C290 165 225 130 258 92S260 40 248 15"/>
+        <path d="M303 212C278 180 325 150 302 115S305 75 318 58"/>
+      </g>
+      <ellipse cx="245" cy="414" rx="185" ry="34" fill="#000" opacity=".28"/>
+      <ellipse cx="245" cy="398" rx="178" ry="36" fill="#d9c7a8"/>
+      <ellipse cx="245" cy="390" rx="178" ry="34" fill="#f3eadb"/>
+      <ellipse cx="245" cy="392" rx="112" ry="19" fill="#d6c2a1"/>
+      <path d="M352 272C440 255 440 362 338 358" fill="none" stroke="#d8c5a6" stroke-width="24" stroke-linecap="round"/>
+      <path d="M126 248H364C364 340 320 397 245 397S126 340 126 248Z" fill="url(#cupG)"/>
+      <path d="M135 296Q245 324 355 296L346 323Q245 350 144 323Z" fill="#b4532a"/>
+      <ellipse cx="245" cy="248" rx="119" ry="30" fill="#fbf4e8"/>
+      <ellipse cx="245" cy="250" rx="104" ry="23" fill="url(#cremaG)"/>
+      <path d="M245 266C222 255 205 243 222 237C232 233 242 238 245 243C248 238 258 233 268 237C285 243 268 255 245 266Z" fill="#f6dfbd" opacity=".9"/>
+      <g transform="translate(62 150) rotate(-30)"><g class="float"><use href="#bean"/></g></g>
+      <g transform="translate(430 130) rotate(40)"><g class="float b"><use href="#bean"/></g></g>
+      <g transform="translate(452 420) rotate(-55)"><g class="float c"><use href="#bean"/></g></g>
+      <g transform="translate(48 402) rotate(65) scale(.75)"><g class="float b"><use href="#bean"/></g></g>
+    </svg>
+  </div>
+</div>
+
+<div class="ticker" aria-hidden="true">
+  <div>
+    <span>Свежая обжарка</span><span>Фильтр и эспрессо</span><span>Выпечка из своей печи</span><span>Растительное молоко</span><span>Зерно домой</span>
+    <span>Свежая обжарка</span><span>Фильтр и эспрессо</span><span>Выпечка из своей печи</span><span>Растительное молоко</span><span>Зерно домой</span>
+    <span>Свежая обжарка</span><span>Фильтр и эспрессо</span><span>Выпечка из своей печи</span><span>Растительное молоко</span><span>Зерно домой</span>
+    <span>Свежая обжарка</span><span>Фильтр и эспрессо</span><span>Выпечка из своей печи</span><span>Растительное молоко</span><span>Зерно домой</span>
+  </div>
+</div>
+
+<section id="menu">
+  <div class="wrap">
+    <div class="head reveal">
+      <div><div class="eyebrow">Меню</div><h2>Просто и вкусно</h2></div>
+      <p>Растительное молоко без доплаты. Любой напиток можно взять с собой.</p>
+    </div>
+    <div class="tabs" role="group" aria-label="Разделы меню">
+      <button type="button" data-tab="coffee" aria-pressed="true">Кофе</button>
+      <button type="button" data-tab="other" aria-pressed="false">Не только кофе</button>
+      <button type="button" data-tab="food" aria-pressed="false">Выпечка и еда</button>
+    </div>
+
+    <div class="menu" id="coffee">
+      <div class="item"><div class="top"><h3>Эспрессо</h3><span class="dots"></span><b>170 ₽</b></div><p>Плотный, сладкий, с нотами тёмного шоколада.</p></div>
+      <div class="item"><div class="top"><h3>Американо</h3><span class="dots"></span><b>190 ₽</b></div><p>Двойной эспрессо и вода. Горячий или со льдом.</p></div>
+      <div class="item"><div class="top"><h3>Капучино</h3><span class="dots"></span><b>260 ₽</b></div><p>Мягкая молочная пена, 250 мл.</p></div>
+      <div class="item"><div class="top"><h3>Флэт уайт</h3><span class="dots"></span><b>290 ₽</b></div><p>Больше кофе, меньше молока.</p></div>
+      <div class="item"><div class="top"><h3>Фильтр дня <span class="tag">выбор бариста</span></h3><span class="dots"></span><b>240 ₽</b></div><p>Один сорт, чистый и яркий вкус.</p></div>
+      <div class="item"><div class="top"><h3>Раф «Зерно»</h3><span class="dots"></span><b>340 ₽</b></div><p>Сливки, солёная карамель, щепотка какао.</p></div>
+      <div class="item"><div class="top"><h3>Айс латте</h3><span class="dots"></span><b>290 ₽</b></div><p>Эспрессо, холодное молоко и лёд.</p></div>
+      <div class="item"><div class="top"><h3>Эспрессо-тоник</h3><span class="dots"></span><b>320 ₽</b></div><p>Горьковатый тоник и яркий эспрессо.</p></div>
+      <div class="item"><div class="top"><h3>Бамбл</h3><span class="dots"></span><b>340 ₽</b></div><p>Апельсиновый сок, эспрессо и сливки, со льдом.</p></div>
+      <div class="item"><div class="top"><h3>Колд брю</h3><span class="dots"></span><b>300 ₽</b></div><p>Холодное заваривание, 16 часов настаивания.</p></div>
+    </div>
+    <div class="menu" id="other" hidden>
+      <div class="item"><div class="top"><h3>Какао</h3><span class="dots"></span><b>280 ₽</b></div><p>Настоящий какао на молоке, не слишком сладкий.</p></div>
+      <div class="item"><div class="top"><h3>Матча латте</h3><span class="dots"></span><b>320 ₽</b></div><p>Горячий или со льдом.</p></div>
+      <div class="item"><div class="top"><h3>Облепиховый чай</h3><span class="dots"></span><b>290 ₽</b></div><p>С апельсином и мёдом, 400 мл.</p></div>
+      <div class="item"><div class="top"><h3>Домашний лимонад</h3><span class="dots"></span><b>270 ₽</b></div><p>Лимон, мята, газированная вода.</p></div>
+    </div>
+    <div class="menu" id="food" hidden>
+      <div class="item"><div class="top"><h3>Булочка с корицей <span class="tag">из печи</span></h3><span class="dots"></span><b>220 ₽</b></div><p>Тёплая, с кремом из сливочного сыра.</p></div>
+      <div class="item"><div class="top"><h3>Круассан</h3><span class="dots"></span><b>190 ₽</b></div><p>Слоёный, на сливочном масле.</p></div>
+      <div class="item"><div class="top"><h3>Баскский чизкейк</h3><span class="dots"></span><b>350 ₽</b></div><p>Карамельная корочка и мягкая середина.</p></div>
+      <div class="item"><div class="top"><h3>Тост с авокадо и яйцом</h3><span class="dots"></span><b>420 ₽</b></div><p>На хлебе на закваске.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="beans" id="beans">
+  <div class="wrap">
+    <div class="head reveal">
+      <div><div class="eyebrow">Зёрна домой</div><h2>Три характера</h2></div>
+      <p>Пачка 250 г. Смелем под вашу турку, воронку или кофемашину прямо на месте.</p>
+    </div>
+    <div class="cards">
+      <article class="card reveal">
+        <svg viewBox="0 0 240 240" aria-hidden="true"><path d="M60 40H180L196 224H44Z" fill="#b4532a"/><path d="M60 40H180L177 18H63Z" fill="#8f3d1c"/><path d="M63 28H177" stroke="#f3eadb" stroke-width="2" stroke-dasharray="4 5"/><rect x="68" y="88" width="104" height="100" rx="52" fill="#f3eadb"/><text x="120" y="135" text-anchor="middle" font-family="Prata,serif" font-size="19" fill="#2b1a12">Эфиопия</text><text x="120" y="160" text-anchor="middle" font-family="Manrope,sans-serif" font-size="12" fill="#6f5b4d">250 г</text></svg>
+        <h3>Эфиопия</h3>
+        <p class="notes">Жасмин, персик, лимонная цедра. Лёгкий и ароматный — для воронки.</p>
+        <div class="meter">Кислотность<i role="img" aria-label="5 из 5"><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s></i></div>
+        <div class="meter">Плотность<i role="img" aria-label="2 из 5"><s class="f"></s><s class="f"></s><s></s><s></s><s></s></i></div>
+        <div class="meter">Сладость<i role="img" aria-label="3 из 5"><s class="f"></s><s class="f"></s><s class="f"></s><s></s><s></s></i></div>
+      </article>
+      <article class="card reveal">
+        <svg viewBox="0 0 240 240" aria-hidden="true"><path d="M60 40H180L196 224H44Z" fill="#5f6b4a"/><path d="M60 40H180L177 18H63Z" fill="#465036"/><path d="M63 28H177" stroke="#f3eadb" stroke-width="2" stroke-dasharray="4 5"/><rect x="68" y="88" width="104" height="100" rx="52" fill="#f3eadb"/><text x="120" y="135" text-anchor="middle" font-family="Prata,serif" font-size="19" fill="#2b1a12">Колумбия</text><text x="120" y="160" text-anchor="middle" font-family="Manrope,sans-serif" font-size="12" fill="#6f5b4d">250 г</text></svg>
+        <h3>Колумбия</h3>
+        <p class="notes">Карамель, красное яблоко, какао. Сбалансированный на каждый день.</p>
+        <div class="meter">Кислотность<i role="img" aria-label="3 из 5"><s class="f"></s><s class="f"></s><s class="f"></s><s></s><s></s></i></div>
+        <div class="meter">Плотность<i role="img" aria-label="3 из 5"><s class="f"></s><s class="f"></s><s class="f"></s><s></s><s></s></i></div>
+        <div class="meter">Сладость<i role="img" aria-label="5 из 5"><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s></i></div>
+      </article>
+      <article class="card reveal">
+        <svg viewBox="0 0 240 240" aria-hidden="true"><path d="M60 40H180L196 224H44Z" fill="#2b1a12"/><path d="M60 40H180L177 18H63Z" fill="#150b06"/><path d="M63 28H177" stroke="#d9a35b" stroke-width="2" stroke-dasharray="4 5"/><rect x="68" y="88" width="104" height="100" rx="52" fill="#d9a35b"/><text x="120" y="135" text-anchor="middle" font-family="Prata,serif" font-size="19" fill="#2b1a12">Бразилия</text><text x="120" y="160" text-anchor="middle" font-family="Manrope,sans-serif" font-size="12" fill="#2b1a12">250 г</text></svg>
+        <h3>Бразилия</h3>
+        <p class="notes">Фундук, тёмный шоколад, нуга. Плотный — отлично дружит с молоком.</p>
+        <div class="meter">Кислотность<i role="img" aria-label="1 из 5"><s class="f"></s><s></s><s></s><s></s><s></s></i></div>
+        <div class="meter">Плотность<i role="img" aria-label="5 из 5"><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s></i></div>
+        <div class="meter">Сладость<i role="img" aria-label="4 из 5"><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s><s></s></i></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="path" id="path">
+  <div class="wrap">
+    <div class="head reveal">
+      <div><div class="eyebrow">От мешка до чашки</div><h2>Путь зерна</h2></div>
+      <p>Четыре шага, в каждом из которых легко всё испортить. Поэтому делаем их сами.</p>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><h3>Отбор</h3><p>Пробуем образцы вслепую и берём только то, что сами хотим пить.</p></li>
+      <li class="reveal"><h3>Обжарка</h3><p>Маленькие партии, для каждого сорта свой профиль температуры.</p></li>
+      <li class="reveal"><h3>Отдых</h3><p>Даём зерну несколько дней «подышать», чтобы вкус раскрылся.</p></li>
+      <li class="reveal"><h3>Чашка</h3><p>Мелем под заказ, взвешиваем и засекаем время пролива.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="pick">
+  <div class="wrap picker">
+    <form id="quiz" class="reveal">
+      <div class="eyebrow">Помощник бариста</div>
+      <h2 style="margin-bottom:34px">Что выпить сегодня?</h2>
+      <fieldset><legend>Как настроение?</legend><div class="chips">
+        <label><input type="radio" name="mood" value="wake" checked><span>Надо проснуться</span></label>
+        <label><input type="radio" name="mood" value="cozy"><span>Хочу уюта</span></label>
+        <label><input type="radio" name="mood" value="new"><span>Что-то интересное</span></label>
+      </div></fieldset>
+      <fieldset><legend>С молоком?</legend><div class="chips">
+        <label><input type="radio" name="milk" value="no" checked><span>Без молока</span></label>
+        <label><input type="radio" name="milk" value="yes"><span>С молоком</span></label>
+      </div></fieldset>
+      <fieldset><legend>Температура</legend><div class="chips">
+        <label><input type="radio" name="temp" value="hot" checked><span>Горячий</span></label>
+        <label><input type="radio" name="temp" value="ice"><span>Со льдом</span></label>
+      </div></fieldset>
+    </form>
+    <div class="result reveal" aria-live="polite">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <path d="M48 30H152L138 182H62Z" fill="rgba(243,234,219,.08)" stroke="#f3eadb" stroke-width="4" stroke-linejoin="round"/>
+        <path id="liquid" d="M54 62H146L135 177H65Z" fill="#3a1d0e"/>
+        <path id="foam" d="M52 48H148L146 66H54Z" fill="#f0dcbc" opacity="0"/>
+        <g id="ice" fill="#dff1f5" fill-opacity=".55" opacity="0"><rect x="70" y="70" width="30" height="30" rx="6" transform="rotate(-14 85 85)"/><rect x="104" y="92" width="30" height="30" rx="6" transform="rotate(18 119 107)"/><rect x="78" y="126" width="28" height="28" rx="6" transform="rotate(8 92 140)"/></g>
+      </svg>
+      <small>Советуем</small>
+      <h3 id="rName">Эспрессо</h3>
+      <p id="rText">Короткий и крепкий — бодрит с первого глотка.</p>
+      <strong id="rPrice">170 ₽</strong>
+    </div>
+  </div>
+</section>
+
+<section class="visit" id="visit">
+  <div class="wrap grid">
+    <div class="reveal">
+      <div class="eyebrow">В гости</div>
+      <h2>Ждём вас</h2>
+      <dl id="hours">
+        <div data-days="1,2,3,4,5"><dt>Понедельник — пятница</dt><dd>8:00 – 21:00</dd></div>
+        <div data-days="6,0"><dt>Суббота и воскресенье</dt><dd>9:00 – 22:00</dd></div>
+      </dl>
+      <address>
+        ул. Садовая, 14 — вход со двора<br>
+        <a href="tel:+70000000000">+7 (000) 000-00-00</a>
+      </address>
+      <a class="btn btn-fill" href="tel:+70000000000">Позвонить и занять стол</a>
+    </div>
+    <svg class="map reveal" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Схема: кофейня на Садовой улице рядом с парком">
+      <rect width="640" height="480" fill="#e6d8c1"/>
+      <path d="M0 0H250V170H0Z" fill="#b9bf9c"/>
+      <g fill="#8f9a70"><circle cx="50" cy="50" r="18"/><circle cx="110" cy="96" r="24"/><circle cx="190" cy="55" r="20"/><circle cx="70" cy="135" r="14"/><circle cx="205" cy="128" r="16"/></g>
+      <g stroke="#faf5ec" stroke-linecap="round" fill="none"><path d="M-10 190H650" stroke-width="34"/><path d="M270-10V490" stroke-width="28"/><path d="M-10 350H650" stroke-width="20"/><path d="M520-10L470 490" stroke-width="16"/></g>
+      <g fill="#d3bf9f"><rect x="30" y="230" width="200" height="85" rx="8"/><rect x="30" y="385" width="200" height="70" rx="8"/><rect x="310" y="40" width="160" height="110" rx="8"/><rect x="310" y="385" width="135" height="70" rx="8"/><rect x="550" y="230" width="70" height="85" rx="8"/></g>
+      <g font-family="Manrope,sans-serif" font-size="15" font-weight="700" fill="#6f5b4d"><text x="90" y="195">ул. Садовая</text><text x="112" y="30">Парк</text></g>
+      <circle class="pulse" cx="430" cy="250" r="26" fill="#b4532a"/>
+      <circle cx="430" cy="250" r="26" fill="#b4532a" stroke="#faf5ec" stroke-width="4"/>
+      <ellipse cx="430" cy="250" rx="9" ry="13" fill="#faf5ec" transform="rotate(35 430 250)"/>
+      <rect x="385" y="290" width="90" height="34" rx="17" fill="#2b1a12"/>
+      <text x="430" y="312" text-anchor="middle" font-family="Prata,serif" font-size="17" fill="#f3eadb">Зерно</text>
+    </svg>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="big" aria-hidden="true">Зерно</div>
+    <div class="row">
+      <span>© <span id="year">2026</span> Кофейня «Зерно»</span>
+      <span>Обжариваем. Мелем. Наливаем.</span>
+      <a href="#top">Наверх ↑</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+
+  var header = $('header');
+  function onScroll(){ header.classList.toggle('solid', window.scrollY > 30); }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  var nav = $('nav'), burger = $('burger');
+  function setNav(open){
+    nav.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', open);
+    burger.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
+    burger.textContent = open ? '✕' : '☰';
+    if (open) header.classList.add('solid'); else onScroll();
+  }
+  burger.addEventListener('click', function(){ setNav(!nav.classList.contains('open')); });
+  nav.addEventListener('click', function(e){ if (e.target.closest('a')) setNav(false); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') setNav(false); });
+
+  var tabs = document.querySelectorAll('.tabs button');
+  tabs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabs.forEach(function(b){
+        b.setAttribute('aria-pressed', b === btn);
+        $(b.dataset.tab).hidden = b !== btn;
+      });
+    });
+  });
+
+  // Статус «открыто/закрыто» по часам устройства посетителя
+  var now = new Date(), day = now.getDay(), h = now.getHours();
+  var weekend = day === 0 || day === 6;
+  var from = weekend ? 9 : 8, to = weekend ? 22 : 21;
+  var open = h >= from && h < to;
+  $('dot').classList.toggle('on', open);
+  var tomorrow = (day + 1) % 7;
+  var nextFrom = h < from ? from : ((tomorrow === 0 || tomorrow === 6) ? 9 : 8);
+  $('status').textContent = open
+    ? 'Сейчас открыто — до ' + to + ':00'
+    : 'Сейчас закрыто — откроемся ' + (h < from ? 'сегодня' : 'завтра') + ' в ' + nextFrom + ':00';
+  document.querySelectorAll('#hours div').forEach(function(row){
+    if (row.dataset.days.split(',').indexOf(String(day)) > -1) row.classList.add('today');
+  });
+  $('year').textContent = now.getFullYear();
+
+  // Подбор напитка: настроение + молоко + температура
+  var drinks = {
+    'wake-no-hot':  ['Эспрессо','Короткий и крепкий — бодрит с первого глотка.','170 ₽','#3a1d0e',0],
+    'wake-no-ice':  ['Американо со льдом','Двойной эспрессо, холодная вода и много льда.','190 ₽','#5a2e14',0],
+    'wake-yes-hot': ['Флэт уайт','Двойная порция кофе под тонким слоем молока.','290 ₽','#9a6138',1],
+    'wake-yes-ice': ['Айс латте','Эспрессо, холодное молоко и лёд.','290 ₽','#b98a5e',0],
+    'cozy-no-hot':  ['Фильтр дня','Большая тёплая чашка, которую приятно держать долго.','240 ₽','#6b3315',0],
+    'cozy-no-ice':  ['Домашний лимонад','Лимон и мята — без кофе, зато с летом внутри.','270 ₽','#d9b84a',0],
+    'cozy-yes-hot': ['Раф «Зерно»','Сливки и солёная карамель. Почти десерт.','340 ₽','#c28a55',1],
+    'cozy-yes-ice': ['Матча латте со льдом','Мягкая, зелёная и освежающая.','320 ₽','#93a65c',0],
+    'new-no-hot':   ['Фильтр из Эфиопии','Жасмин и персик: кофе, похожий на чай.','240 ₽','#8a3f1a',0],
+    'new-no-ice':   ['Эспрессо-тоник','Горьковатый тоник и яркий эспрессо.','320 ₽','#a4561f',0],
+    'new-yes-hot':  ['Капучино на овсяном','Ореховая сладость без доплаты за молоко.','260 ₽','#b57c4c',1],
+    'new-yes-ice':  ['Бамбл на сливках','Апельсиновый сок, эспрессо и облако сливок.','340 ₽','#d9822b',1]
+  };
+  var quiz = $('quiz');
+  function pick(){
+    var f = new FormData(quiz);
+    var d = drinks[f.get('mood') + '-' + f.get('milk') + '-' + f.get('temp')];
+    $('rName').textContent = d[0];
+    $('rText').textContent = d[1];
+    $('rPrice').textContent = d[2];
+    $('liquid').style.fill = d[3];
+    $('foam').style.opacity = d[4];
+    $('ice').style.opacity = f.get('temp') === 'ice' ? 1 : 0;
+  }
+  quiz.addEventListener('change', pick);
+  quiz.addEventListener('submit', function(e){ e.preventDefault(); });
+  pick();
+
+  var items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, {threshold:.12});
+    items.forEach(function(el){ io.observe(el); });
+  } else {
+    items.forEach(function(el){ el.classList.add('in'); });
+  }
+})();
+</script>
+</body>
+</html>

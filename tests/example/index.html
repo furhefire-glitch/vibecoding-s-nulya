@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Барбершоп — запись онлайн</title>
+<style>
+:root{--bg:#111;--card:#1b1b1b;--line:#333;--text:#f2f2f2;--muted:#9a9a9a;--accent:#d4a24c;--danger:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.4}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;color:var(--accent)}
+main{max-width:640px;margin:0 auto;padding:12px 16px 40px}
+h2{font-size:17px;margin:20px 0 8px}
+.hidden{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 14px;min-height:40px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#111;font-weight:600}
+button.small{padding:6px 10px;min-height:32px;font-size:14px}
+button.danger{border-color:var(--danger);color:#ffb4a8}
+button.on{background:var(--accent);color:#111;border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.opt{text-align:left;width:100%}
+.opt.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0c0c0c;color:var(--text);font:inherit;font-size:16px}
+input[type=checkbox]{width:auto}
+label{font-size:14px;color:var(--muted)}
+.row input,.row select{width:auto;flex:1 1 140px}
+textarea{min-height:70px}
+.msg{padding:10px 12px;border-radius:8px;margin:10px 0}
+.err{background:#3a1512;color:#ffb4a8}
+.ok{background:#12301f;color:#a8f0c6}
+.muted{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.stack>*{margin-bottom:8px}
+nav .row{margin:0}
+@media (max-width:360px){header h1{font-size:18px}button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Барбершоп</h1>
+  <nav class="row">
+    <button data-nav="book" class="on">Записаться</button>
+    <button data-nav="mine">Мои записи</button>
+    <button data-nav="admin">Админ</button>
+  </nav>
+</header>
+<main>
+  <section id="book"></section>
+  <section id="mine" class="hidden"></section>
+  <section id="admin" class="hidden"></section>
+</main>
+
+<script id="core">
+"use strict";
+/* ===== Настройки салона (правила владельца, см. CLAUDE.md) ===== */
+const KEY = "barber.salon.v1";
+const CFG = {
+  open: 600, close: 1200,            // 10:00–20:00 в минутах
+  breakFrom: 840, breakTo: 900,      // перерыв 14:00–15:00
+  step: 15,                          // шаг начала записи, мин
+  cleanup: 10,                       // уборка после каждой записи, мин
+  maxAheadDays: 14,                  // запись не дальше чем на 14 дней
+  minLeadMin: 120,                   // запись не позже чем за 2 часа
+  cancelBeforeMin: 180,              // отмена/перенос не позже чем за 3 часа
+  maxActivePerPhone: 2,
+  reminderLeadMin: 120
+};
+const CANCEL_MSG = "Отменить или перенести можно не позже чем за 3 часа до визита";
+// days: 0 = воскресенье ... 6 = суббота
+const MASTERS = [
+  { name: "Тимур", days: [2, 3, 4, 5, 6], hint: "Вт–Сб" },
+  { name: "Лена", days: [4, 5, 6, 0, 1], hint: "Чт–Пн" }
+];
+const SERVICES = [
+  { name: "Стрижка", min: 45, price: 1500, tueDiscount: true },
+  { name: "Борода", min: 30, price: 900, tueDiscount: true },
+  { name: "Стрижка и борода", min: 75, price: 2200, tueDiscount: true },
+  { name: "Детская стрижка", min: 30, price: 1000, tueDiscount: false }
+];
+
+/* ===== Утилиты ===== */
+function pad(n) { return String(n).padStart(2, "0"); }
+function fmtMin(m) { return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
+function toMin(t) { const p = t.split(":").map(Number); return p[0] * 60 + p[1]; }
+function byName(list, name) { return list.find(x => x.name === name) || null; }
+function fail(msg) { return { ok: false, error: msg }; }
+function guard(fn) {
+  return function () {
+    try { return fn.apply(null, arguments); }
+    catch (e) { return fail("Не удалось сохранить данные: " + e.message); }
+  };
+}
+function parseDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === "string" ? s : "");
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return { y, mo, d, dow: dt.getDay() };
+}
+function startMs(date, time) {
+  const p = parseDate(date), hm = time.split(":").map(Number);
+  return new Date(p.y, p.mo - 1, p.d, hm[0], hm[1]).getTime();
+}
+function checkDate(date) {
+  const p = parseDate(date);
+  if (!p) return fail("Неверная дата (формат ГГГГ-ММ-ДД)");
+  const now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const d0 = new Date(p.y, p.mo - 1, p.d).getTime();
+  const days = Math.round((d0 - t0) / 86400000);
+  if (days < 0) return fail("Нельзя записаться на прошедшую дату");
+  if (days > CFG.maxAheadDays) return fail("Записаться можно не дальше чем на 14 дней вперёд");
+  return { ok: true };
+}
+function normPhone(raw) {
+  const d = String(raw == null ? "" : raw).replace(/\D/g, "");
+  if (d.length === 11 && (d[0] === "7" || d[0] === "8")) return "7" + d.slice(1);
+  if (d.length === 10) return "7" + d;
+  return null;
+}
+function parseHM(t) {
+  const m = /^(\d{2}):(\d{2})$/.exec(String(t));
+  if (!m) return null;
+  const h = +m[1], mi = +m[2];
+  if (h > 24 || mi > 59 || (h === 24 && mi > 0)) return null;
+  return h * 60 + mi;
+}
+function hashPw(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return "h" + h.toString(16);
+}
+function priceOf(service, date) {
+  const sv = byName(SERVICES, service);
+  if (!sv) return null;
+  const p = parseDate(date);
+  return sv.tueDiscount && p && p.dow === 2 ? Math.round(sv.price * 0.9) : sv.price;
+}
+
+/* ===== Хранилище (localStorage) ===== */
+function load() {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { st = null; }
+  if (!st || typeof st !== "object") st = {};
+  if (!Array.isArray(st.bookings)) st.bookings = [];
+  if (!Array.isArray(st.blocks)) st.blocks = [];
+  if (!Array.isArray(st.closed)) st.closed = [];
+  if (typeof st.seq !== "number") st.seq = 0;
+  return st;
+}
+function save(st) { localStorage.setItem(KEY, JSON.stringify(st)); }
+function copy(b) { return Object.assign({}, b); }
+function byStartAsc(a, b) { const x = a.date + " " + a.time, y = b.date + " " + b.time; return x < y ? -1 : x > y ? 1 : 0; }
+function activeFuture(b) { return b.status === "active" && startMs(b.date, b.time) > Date.now(); }
+function countActive(st, phone) { return st.bookings.filter(b => b.phone === phone && activeFuture(b)).length; }
+
+/* ===== Расписание ===== */
+// Занято ли окно у мастера: услуга [s,e) плюс уборка после неё
+function busy(st, master, date, s, e, ignoreId) {
+  const occEnd = e + CFG.cleanup;
+  for (const b of st.bookings) {
+    if (b.id === ignoreId || b.master !== master || b.date !== date || b.status !== "active") continue;
+    const sv = byName(SERVICES, b.service);
+    if (!sv) continue;
+    const bs = toMin(b.time), be = bs + sv.min + CFG.cleanup;
+    if (s < be && occEnd > bs) return true;
+  }
+  for (const bl of st.blocks) {
+    if (bl.master !== master || bl.date !== date) continue;
+    if (s < bl.to && occEnd > bl.from) return true;
+  }
+  return false;
+}
+function slotsFor(master, service, date, ignoreId) {
+  const m = byName(MASTERS, master), sv = byName(SERVICES, service);
+  if (!m || !sv || !parseDate(date) || checkDate(date).ok !== true) return [];
+  if (!m.days.includes(parseDate(date).dow)) return [];
+  const st = load();
+  if (st.closed.includes(date)) return [];
+  const out = [], now = Date.now(), lead = CFG.minLeadMin * 60000;
+  for (let s = CFG.open; s + sv.min <= CFG.close; s += CFG.step) {
+    const e = s + sv.min;
+    if (s < CFG.breakTo && e > CFG.breakFrom) continue; // услуга не может пересекать перерыв
+    const t = fmtMin(s);
+    if (startMs(date, t) - now < lead) continue;
+    if (busy(st, master, date, s, e, ignoreId)) continue;
+    out.push(t);
+  }
+  return out;
+}
+function basicErr(master, service, date, time) {
+  if (!byName(MASTERS, master)) return "Выберите мастера";
+  if (!byName(SERVICES, service)) return "Выберите услугу";
+  if (typeof date !== "string" || !parseDate(date)) return "Неверная дата (формат ГГГГ-ММ-ДД)";
+  if (typeof time !== "string" || !/^\d{2}:\d{2}$/.test(time)) return "Неверное время (формат ЧЧ:ММ)";
+  return null;
+}
+function availabilityError(st, master, service, date, time, ignoreId) {
+  const dc = checkDate(date);
+  if (!dc.ok) return dc.error;
+  if (st.closed.includes(date)) return "В этот день салон закрыт";
+  if (!byName(MASTERS, master).days.includes(parseDate(date).dow)) return master + " в этот день не работает";
+  if (startMs(date, time) - Date.now() < CFG.minLeadMin * 60000) return "Записаться можно не позже чем за 2 часа до начала";
+  if (!slotsFor(master, service, date, ignoreId).includes(time)) return "Это время занято или недоступно";
+  return null;
+}
+function reminderOf(b) { return startMs(b.date, b.time) - CFG.reminderLeadMin * 60000; }
+
+/* ===== Операции ===== */
+function bookImpl(a) {
+  a = a || {};
+  const err = basicErr(a.master, a.service, a.date, a.time);
+  if (err) return fail(err);
+  const name = String(a.name == null ? "" : a.name).trim();
+  if (!name) return fail("Укажите имя");
+  if (name.length > 60) return fail("Имя слишком длинное (до 60 символов)");
+  const phone = normPhone(a.phone);
+  if (!phone) return fail("Телефон: 10–11 цифр, например 8 900 123-45-67");
+  const comment = String(a.comment == null ? "" : a.comment).trim().slice(0, 300);
+  const st = load();
+  const avail = availabilityError(st, a.master, a.service, a.date, a.time, null);
+  if (avail) return fail(avail);
+  if (countActive(st, phone) >= CFG.maxActivePerPhone) return fail("На один номер можно держать не больше двух действующих записей");
+  st.seq += 1;
+  const b = {
+    id: "B" + String(st.seq).padStart(4, "0"), master: a.master, service: a.service,
+    date: a.date, time: a.time, name, phone, comment, price: priceOf(a.service, a.date),
+    status: "active", createdAt: Date.now(), reminderAt: 0
+  };
+  b.reminderAt = reminderOf(b);
+  st.bookings.push(b);
+  save(st);
+  return { ok: true, id: b.id, price: b.price };
+}
+function cancelImpl(id, opts) {
+  const st = load();
+  const b = st.bookings.find(x => x.id === id);
+  if (!b) return fail("Запись не найдена");
+  if (b.status !== "active") return fail("Запись уже отменена или не действует");
+  if (!(opts && opts.admin) && startMs(b.date, b.time) - Date.now() < CFG.cancelBeforeMin * 60000) return fail(CANCEL_MSG);
+  b.status = "cancelled";
+  b.cancelledAt = Date.now();
+  save(st);
+  return { ok: true };
+}
+function moveImpl(id, a, opts) {
+  const admin = !!(opts && opts.admin);
+  a = a || {};
+  const st = load();
+  const b = st.bookings.find(x => x.id === id);
+  if (!b || !activeFuture(b)) return fail("Запись не найдена или уже не действует");
+  if (!admin && startMs(b.date, b.time) - Date.now() < CFG.cancelBeforeMin * 60000) return fail(CANCEL_MSG);
+  const master = a.master == null || a.master === "" ? b.master : a.master;
+  const err = basicErr(master, b.service, a.date, a.time);
+  if (err) return fail(err);
+  const avail = availabilityError(st, master, b.service, a.date, a.time, id);
+  if (avail) return fail(avail);
+  b.master = master;
+  b.date = a.date;
+  b.time = a.time;
+  b.price = priceOf(b.service, b.date);
+  b.movedAt = Date.now();
+  b.reminderAt = reminderOf(b);
+  save(st);
+  return { ok: true, id: b.id, price: b.price };
+}
+function blockImpl(a) {
+  a = a || {};
+  if (!byName(MASTERS, a.master)) return fail("Выберите мастера");
+  if (!parseDate(a.date)) return fail("Неверная дата");
+  const from = a.from == null || a.from === "" ? CFG.open : parseHM(a.from);
+  const to = a.to == null || a.to === "" ? CFG.close : parseHM(a.to);
+  if (from === null || to === null) return fail("Время в формате ЧЧ:ММ");
+  if (from >= to) return fail("Время «с» должно быть раньше времени «до»");
+  const st = load();
+  const clash = st.bookings.filter(b => b.master === a.master && b.date === a.date && activeFuture(b) &&
+    toMin(b.time) < to && toMin(b.time) + byName(SERVICES, b.service).min > from).length;
+  if (clash) return fail("В этом промежутке есть записи: " + clash + ". Сначала перенесите или отмените их");
+  st.seq += 1;
+  const id = "K" + String(st.seq).padStart(4, "0");
+  st.blocks.push({ id, master: a.master, date: a.date, from, to, reason: String(a.reason == null ? "" : a.reason).trim().slice(0, 100) });
+  save(st);
+  return { ok: true, id };
+}
+function closeDayImpl(date) {
+  if (!parseDate(date)) return fail("Неверная дата");
+  const st = load();
+  if (st.closed.includes(date)) return fail("Этот день уже закрыт");
+  const n = st.bookings.filter(b => b.date === date && activeFuture(b)).length;
+  if (n) return fail("На этот день есть записи: " + n + ". Сначала перенесите или отмените их");
+  st.closed.push(date);
+  save(st);
+  return { ok: true };
+}
+function bookingsByPhone(raw) {
+  const p = normPhone(raw);
+  if (!p) return [];
+  return load().bookings.filter(b => b.phone === p && activeFuture(b)).sort(byStartAsc).map(copy);
+}
+
+/* ===== Публичный API (window.salon) ===== */
+const salon = {
+  masters: MASTERS.map(m => m.name),
+  services: SERVICES.map(s => s.name),
+  slots(master, service, date, ignoreId) { return slotsFor(master, service, date, ignoreId); },
+  price(service, date) { return priceOf(service, date); },
+  book: guard(bookImpl),
+  cancel: guard(id => cancelImpl(id, {})),
+  list: guard(() => load().bookings.filter(activeFuture).sort(byStartAsc).map(copy)),
+  reschedule: guard((id, a) => moveImpl(id, a, {})),
+  bookingsByPhone,
+  admin: {
+    hasPassword() { return !!load().passwordHash; },
+    setPassword: guard(pw => {
+      if (typeof pw !== "string" || pw.length < 4) return fail("Пароль: минимум 4 символа");
+      const st = load(); st.passwordHash = hashPw(pw); save(st); return { ok: true };
+    }),
+    checkPassword(pw) { const st = load(); return !!st.passwordHash && st.passwordHash === hashPw(String(pw)); },
+    list: guard(o => {
+      o = o || {};
+      return load().bookings
+        .filter(b => (!o.from || b.date >= o.from) && (!o.to || b.date <= o.to) && (o.includeCancelled || b.status !== "cancelled"))
+        .sort(byStartAsc).map(copy);
+    }),
+    cancel: guard(id => cancelImpl(id, { admin: true })),
+    noShow: guard(id => {
+      const st = load();
+      const b = st.bookings.find(x => x.id === id);
+      if (!b || b.status !== "active") return fail("Запись не найдена или уже не активна");
+      if (startMs(b.date, b.time) > Date.now()) return fail("Отметить «не пришёл» можно после начала визита");
+      b.status = "noshow"; save(st); return { ok: true };
+    }),
+    move: guard((id, a) => moveImpl(id, a, { admin: true })),
+    block: guard(blockImpl),
+    unblock: guard(id => {
+      const st = load();
+      const n = st.blocks.length;
+      st.blocks = st.blocks.filter(b => b.id !== id);
+      if (st.blocks.length === n) return fail("Промежуток не найден");
+      save(st); return { ok: true };
+    }),
+    blocks() { return load().blocks.slice().sort((a, b) => (a.date + a.from < b.date + b.from ? -1 : 1)); },
+    closeDay: guard(closeDayImpl),
+    openDay: guard(date => {
+      const st = load();
+      if (!st.closed.includes(date)) return fail("Этот день не закрыт");
+      st.closed = st.closed.filter(d => d !== date); save(st); return { ok: true };
+    }),
+    closedDays() { return load().closed.slice().sort(); },
+    exportData() { return JSON.stringify(load(), null, 2); },
+    importData: guard(text => {
+      let o;
+      try { o = JSON.parse(text); } catch (e) { return fail("Это не JSON"); }
+      if (!o || !Array.isArray(o.bookings) || !Array.isArray(o.blocks) || !Array.isArray(o.closed)) return fail("Неверный формат данных");
+      o.seq = Number(o.seq) || 0;
+      save(o);
+      return { ok: true, bookings: o.bookings.length };
+    })
+  }
+};
+if (typeof window !== "undefined") window.salon = salon;
+</script>
+
+<script id="ui">
+(function () {
+  if (typeof document === "undefined") return;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+  const DAYS = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  function dateStr(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function todayStr() { return dateStr(new Date()); }
+  function addDays(s, n) { const p = parseDate(s); return dateStr(new Date(p.y, p.mo - 1, p.d + n)); }
+  function fmtDate(s) { const p = parseDate(s); return p ? DAYS[p.dow] + ", " + p.d + " " + MONTHS[p.mo - 1] : s; }
+  const STATUS = { active: "активна", cancelled: "отменена", noshow: "не пришёл" };
+
+  const S = {
+    view: "book", master: null, service: null, date: todayStr(), time: null,
+    name: "", phone: "", comment: "", resId: null, done: null, err: "",
+    minePhone: "", mineMsg: "", mineOk: false,
+    authed: false, aTab: "bookings", aMsg: "", aOk: false,
+    aFrom: todayStr(), aTo: addDays(todayStr(), 6), aCancelled: false
+  };
+
+  /* ---- Запись ---- */
+  function renderBook() {
+    const box = $("book");
+    if (S.done) {
+      const d = S.done;
+      box.innerHTML = '<div class="msg ok"><b>' + (d.resched ? "Запись перенесена" : "Вы записаны!") + '</b><br>' +
+        esc(fmtDate(d.date)) + ' в ' + esc(d.time) + '<br>' + esc(d.master) + ' · ' + esc(d.service) + ' · ' + d.price +
+        ' ₽ (оплата на месте)<br>Номер записи: ' + esc(d.id) + '</div>' +
+        '<p class="muted">Напоминание за 2 часа будет отправлено по SMS или в Telegram, когда подключим провайдера. Сейчас отправка не настроена.</p>' +
+        '<button class="primary" data-act="newbook">Новая запись</button>';
+      return;
+    }
+    let h = "";
+    if (S.resId) h += '<div class="msg ok">Перенос записи ' + esc(S.resId) + '. Выберите новую дату и время. <button class="small" data-act="cancelresched">Отмена</button></div>';
+    if (S.err) h += '<div class="msg err">' + esc(S.err) + '</div>';
+    h += '<h2>1. Мастер</h2><div class="grid">' + salon.masters.map(n => {
+      const m = byName(MASTERS, n);
+      return '<button class="opt' + (S.master === n ? ' sel' : '') + '" data-master="' + esc(n) + '">' + esc(n) + '<br><span class="muted">' + esc(m.hint) + '</span></button>';
+    }).join("") + '</div>';
+    if (!S.resId) {
+      h += '<h2>2. Услуга</h2><div class="grid">' + SERVICES.map(s =>
+        '<button class="opt' + (S.service === s.name ? ' sel' : '') + '" data-svc="' + esc(s.name) + '">' + esc(s.name) +
+        '<br><span class="muted">' + s.min + ' мин · ' + priceOf(s.name, S.date) + ' ₽</span></button>').join("") + '</div>';
+    }
+    h += '<h2>' + (S.resId ? "2" : "3") + '. Дата</h2><input type="date" id="date" min="' + todayStr() + '" max="' + addDays(todayStr(), 14) + '" value="' + esc(S.date) + '">';
+    h += '<h2>' + (S.resId ? "3" : "4") + '. Время</h2>';
+    if (!S.master || !S.service) {
+      h += '<p class="muted">Сначала выберите мастера и услугу.</p>';
+    } else {
+      const sl = salon.slots(S.master, S.service, S.date, S.resId || undefined);
+      if (S.time && !sl.includes(S.time)) S.time = null;
+      if (!sl.length) h += '<p class="msg err">Свободного времени нет. Выберите другую дату или мастера.</p>';
+      else h += '<div class="grid">' + sl.map(t => '<button class="small' + (S.time === t ? ' primary' : '') + '" data-time="' + t + '">' + t + '</button>').join("") + '</div>';
+    }
+    if (S.time && S.resId) {
+      h += '<button class="primary" id="submitBtn">Перенести на ' + esc(S.time) + '</button>';
+    } else if (S.time) {
+      h += '<h2>' + (S.resId ? "" : "5. Ваши данные") + '</h2>' +
+        '<div class="stack"><input id="f_name" placeholder="Имя" maxlength="60" value="' + esc(S.name) + '">' +
+        '<input id="f_phone" type="tel" inputmode="tel" placeholder="Телефон, например 8 900 123-45-67" value="' + esc(S.phone) + '">' +
+        '<textarea id="f_comment" maxlength="300" placeholder="Комментарий (необязательно)">' + esc(S.comment) + '</textarea></div>' +
+        '<p><b>Итого: ' + salon.price(S.service, S.date) + ' ₽</b>, оплата на месте</p>' +
+        '<button class="primary" id="submitBtn">Записаться</button>';
+    }
+    box.innerHTML = h;
+  }
+  function submit() {
+    let r;
+    if (S.resId) r = salon.reschedule(S.resId, { master: S.master, date: S.date, time: S.time });
+    else r = salon.book({ master: S.master, service: S.service, date: S.date, time: S.time, name: S.name, phone: S.phone, comment: S.comment });
+    if (r.ok) {
+      S.done = { id: r.id, master: S.master, service: S.service, date: S.date, time: S.time, price: r.price != null ? r.price : salon.price(S.service, S.date), resched: !!S.resId };
+      S.resId = null; S.err = "";
+    } else {
+      S.err = r.error;
+    }
+    render();
+  }
+  $("book").addEventListener("click", e => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.id === "submitBtn") return submit();
+    if (t.dataset.master) { S.master = t.dataset.master; S.time = null; S.err = ""; }
+    else if (t.dataset.svc) { S.service = t.dataset.svc; S.time = null; S.err = ""; }
+    else if (t.dataset.time) { S.time = t.dataset.time; S.err = ""; }
+    else if (t.dataset.act === "newbook") { S.done = null; S.master = null; S.service = null; S.time = null; S.err = ""; S.resId = null; S.date = todayStr(); }
+    else if (t.dataset.act === "cancelresched") { S.resId = null; S.time = null; S.err = ""; }
+    else return;
+    render();
+  });
+  $("book").addEventListener("input", e => {
+    if (e.target.id === "f_name") S.name = e.target.value;
+    else if (e.target.id === "f_phone") S.phone = e.target.value;
+    else if (e.target.id === "f_comment") S.comment = e.target.value;
+  });
+  $("book").addEventListener("change", e => {
+    if (e.target.id === "date") { S.date = e.target.value; S.time = null; S.err = ""; render(); }
+  });
+
+  /* ---- Мои записи ---- */
+  function renderMine() {
+    let h = '<h2>Мои записи</h2><p class="muted">Введите телефон, с которым делали запись.</p>' +
+      '<div class="row"><input id="m_phone" type="tel" inputmode="tel" placeholder="Телефон" value="' + esc(S.minePhone) + '"><button class="primary small" data-act="find">Найти</button></div>';
+    if (S.mineMsg) h += '<div class="msg ' + (S.mineOk ? "ok" : "err") + '">' + esc(S.mineMsg) + '</div>';
+    if (S.minePhone) {
+      const list = salon.bookingsByPhone(S.minePhone);
+      if (!list.length) h += '<p class="muted">Действующих записей нет.</p>';
+      list.forEach(b => {
+        const late = startMs(b.date, b.time) - Date.now() < CFG.cancelBeforeMin * 60000;
+        h += '<div class="card"><b>' + esc(fmtDate(b.date)) + ', ' + esc(b.time) + '</b> · ' + esc(b.master) + '<br>' +
+          esc(b.service) + ' · ' + b.price + ' ₽<br>' +
+          (late ? '<span class="muted">' + esc(CANCEL_MSG) + '</span>' :
+            '<button class="small" data-act="move" data-id="' + esc(b.id) + '">Перенести</button> ' +
+            '<button class="small danger" data-act="cancel" data-id="' + esc(b.id) + '">Отменить</button>') + '</div>';
+      });
+    }
+    $("mine").innerHTML = h;
+  }
+  $("mine").addEventListener("click", e => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    const act = t.dataset.act;
+    if (act === "find") {
+      const raw = $("m_phone").value;
+      if (!normPhone(raw)) { S.minePhone = ""; S.mineOk = false; S.mineMsg = "Введите телефон полностью (10–11 цифр)"; }
+      else { S.minePhone = raw; S.mineMsg = ""; }
+    } else if (act === "cancel") {
+      if (!confirm("Отменить запись?")) return;
+      const r = salon.cancel(t.dataset.id);
+      S.mineOk = r.ok; S.mineMsg = r.ok ? "Запись отменена" : r.error;
+    } else if (act === "move") {
+      const b = salon.bookingsByPhone(S.minePhone).find(x => x.id === t.dataset.id);
+      if (!b) return;
+      Object.assign(S, { view: "book", resId: b.id, master: b.master, service: b.service, date: b.date, time: null, err: "", done: null });
+      return render();
+    } else return;
+    render();
+  });
+
+  /* ---- Админ ---- */
+  function renderAdmin() {
+    let h = '<h2>Админ-панель</h2>';
+    if (S.aMsg) h += '<div class="msg ' + (S.aOk ? "ok" : "err") + '">' + esc(S.aMsg) + '</div>';
+    if (!salon.admin.hasPassword()) {
+      h += '<p class="muted">Пароля ещё нет. Придумайте пароль владельца (минимум 4 символа). Он хранится в этом браузере.</p>' +
+        '<div class="row"><input id="a_newpw" type="password" placeholder="Новый пароль"><button class="primary small" data-act="setpw">Сохранить</button></div>';
+    } else if (!S.authed) {
+      h += '<div class="row"><input id="a_pw" type="password" placeholder="Пароль владельца"><button class="primary small" data-act="login">Войти</button></div>' +
+        '<p class="muted">Это простая проверка в браузере, не настоящая защита.</p>';
+    } else {
+      const tabs = [["bookings", "Записи"], ["slots", "Закрыть время"], ["days", "Праздники"], ["data", "Данные"]];
+      h += '<div class="row">' + tabs.map(t => '<button class="small' + (S.aTab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '">' + t[1] + '</button>').join("") +
+        '<button class="small" data-act="logout">Выйти</button></div>';
+      if (S.aTab === "bookings") h += renderAdminBookings();
+      if (S.aTab === "slots") h += renderAdminSlots();
+      if (S.aTab === "days") h += renderAdminDays();
+      if (S.aTab === "data") h += renderAdminData();
+    }
+    $("admin").innerHTML = h;
+  }
+  function renderAdminBookings() {
+    const rows = salon.admin.list({ from: S.aFrom, to: S.aTo, includeCancelled: S.aCancelled });
+    let h = '<div class="row"><label>С <input type="date" id="a_from" value="' + esc(S.aFrom) + '"></label>' +
+      '<label>по <input type="date" id="a_to" value="' + esc(S.aTo) + '"></label></div>' +
+      '<label><input type="checkbox" id="a_cancelled"' + (S.aCancelled ? " checked" : "") + '> показывать отменённые</label>' +
+      '<p class="muted">Записей: ' + rows.length + '</p>';
+    if (!rows.length) h += '<p class="muted">Записей нет.</p>';
+    rows.forEach(b => {
+      const past = startMs(b.date, b.time) <= Date.now();
+      h += '<div class="card"><b>' + esc(fmtDate(b.date)) + ', ' + esc(b.time) + '</b> · ' + esc(b.master) + ' · ' + esc(STATUS[b.status] || b.status) +
+        (b.movedAt ? ' · перенесена' : '') + '<br>' + esc(b.service) + ' · ' + b.price + ' ₽<br>' +
+        esc(b.name) + ' · ' + esc(b.phone) + (b.comment ? '<br><span class="muted">' + esc(b.comment) + '</span>' : '');
+      if (b.status === "active" && !past) {
+        h += '<br><span class="muted">Напоминание: заглушка, SMS/Telegram не подключены</span><br>' +
+          '<button class="small" data-act="amove" data-id="' + esc(b.id) + '" data-master="' + esc(b.master) + '">Перенести</button> ' +
+          '<button class="small danger" data-act="acancel" data-id="' + esc(b.id) + '">Отменить</button>';
+      } else if (b.status === "active" && past) {
+        h += '<br><button class="small" data-act="anoshow" data-id="' + esc(b.id) + '">Не пришёл</button>';
+      }
+      h += '</div>';
+    });
+    return h;
+  }
+  function renderAdminSlots() {
+    const bl = salon.admin.blocks();
+    let h = '<h2>Закрыть время мастера</h2><div class="stack">' +
+      '<select id="b_master">' + salon.masters.map(n => '<option>' + esc(n) + '</option>').join("") + '</select>' +
+      '<input type="date" id="b_date" value="' + esc(S.aFrom) + '">' +
+      '<div class="row"><input id="b_from" value="10:00" placeholder="с"><input id="b_to" value="20:00" placeholder="до"></div>' +
+      '<input id="b_reason" maxlength="100" placeholder="Причина: обед, отпуск, больничный"></div>' +
+      '<button class="primary small" data-act="block">Закрыть</button>' +
+      '<p class="muted">Весь день: оставьте 10:00–20:00. Закрыть нельзя, если в промежутке есть записи.</p>' +
+      '<h2>Закрытые промежутки</h2>';
+    if (!bl.length) h += '<p class="muted">Нет.</p>';
+    bl.forEach(b => {
+      h += '<div class="card">' + esc(fmtDate(b.date)) + ' · ' + esc(b.master) + ' · ' + fmtMin(b.from) + '–' + fmtMin(b.to) +
+        (b.reason ? ' · ' + esc(b.reason) : '') + ' <button class="small" data-act="unblock" data-id="' + esc(b.id) + '">Открыть</button></div>';
+    });
+    return h;
+  }
+  function renderAdminDays() {
+    const days = salon.admin.closedDays();
+    let h = '<h2>Закрыть день (праздник)</h2><div class="row"><input type="date" id="d_date" value="' + esc(S.aFrom) + '">' +
+      '<button class="primary small" data-act="closeday">Закрыть день</button></div>' +
+      '<p class="muted">Закрыть день нельзя, если на него есть записи.</p><h2>Закрытые дни</h2>';
+    if (!days.length) h += '<p class="muted">Нет.</p>';
+    days.forEach(d => { h += '<div class="card">' + esc(fmtDate(d)) + ' <button class="small" data-act="openday" data-date="' + esc(d) + '">Открыть</button></div>'; });
+    return h;
+  }
+  function renderAdminData() {
+    return '<h2>Резервная копия</h2><p class="muted">Данные лежат в этом браузере. Сохраняйте копию, чтобы не потерять записи.</p>' +
+      '<textarea id="d_export" readonly style="min-height:120px">' + esc(salon.admin.exportData()) + '</textarea>' +
+      '<h2>Загрузить копию</h2><textarea id="d_import" placeholder="Вставьте JSON из копии"></textarea>' +
+      '<div class="row"><button class="small danger" data-act="import">Заменить данные</button></div>' +
+      '<h2>Сменить пароль</h2><div class="row"><input id="d_pw" type="password" placeholder="Новый пароль (от 4 символов)"><button class="small" data-act="chpw">Сменить</button></div>';
+  }
+  function adminRes(r, okText) { S.aOk = r.ok; S.aMsg = r.ok ? okText : r.error; }
+  $("admin").addEventListener("click", e => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.dataset.tab) { S.aTab = t.dataset.tab; S.aMsg = ""; return render(); }
+    const act = t.dataset.act;
+    if (!act) return;
+    if (act === "setpw") {
+      const r = salon.admin.setPassword($("a_newpw").value);
+      if (r.ok) { S.authed = true; S.aMsg = ""; } else adminRes(r);
+    } else if (act === "login") {
+      if (salon.admin.checkPassword($("a_pw").value)) { S.authed = true; S.aMsg = ""; }
+      else { S.aOk = false; S.aMsg = "Неверный пароль"; }
+    } else if (act === "logout") { S.authed = false; S.aMsg = ""; }
+    else if (act === "acancel") {
+      if (!confirm("Отменить запись клиента?")) return;
+      adminRes(salon.admin.cancel(t.dataset.id), "Запись отменена");
+    } else if (act === "anoshow") {
+      adminRes(salon.admin.noShow(t.dataset.id), "Отмечено: не пришёл");
+    } else if (act === "amove") {
+      const date = prompt("Новая дата (ГГГГ-ММ-ДД)", S.aFrom);
+      if (date === null) return;
+      const time = prompt("Новое время (ЧЧ:ММ)", "10:00");
+      if (time === null) return;
+      const master = prompt("Мастер: Тимур или Лена", t.dataset.master);
+      if (master === null) return;
+      adminRes(salon.admin.move(t.dataset.id, { master: master.trim() || t.dataset.master, date: date.trim(), time: time.trim() }), "Запись перенесена");
+    } else if (act === "block") {
+      adminRes(salon.admin.block({ master: $("b_master").value, date: $("b_date").value, from: $("b_from").value, to: $("b_to").value, reason: $("b_reason").value }), "Время закрыто");
+    } else if (act === "unblock") {
+      adminRes(salon.admin.unblock(t.dataset.id), "Промежуток открыт");
+    } else if (act === "closeday") {
+      adminRes(salon.admin.closeDay($("d_date").value), "День закрыт");
+    } else if (act === "openday") {
+      adminRes(salon.admin.openDay(t.dataset.date), "День открыт");
+    } else if (act === "import") {
+      if (!confirm("Заменить все текущие данные данными из копии?")) return;
+      const r = salon.admin.importData($("d_import").value);
+      adminRes(r, r.ok ? "Загружено записей: " + r.bookings : "");
+    } else if (act === "chpw") {
+      adminRes(salon.admin.setPassword($("d_pw").value), "Пароль изменён");
+    }
+    render();
+  });
+  $("admin").addEventListener("change", e => {
+    if (e.target.id === "a_from") S.aFrom = e.target.value;
+    else if (e.target.id === "a_to") S.aTo = e.target.value;
+    else if (e.target.id === "a_cancelled") S.aCancelled = e.target.checked;
+    else return;
+    render();
+  });
+
+  /* ---- Общее ---- */
+  function render() {
+    renderBook(); renderMine(); renderAdmin();
+    document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === S.view));
+    ["book", "mine", "admin"].forEach(v => $(v).classList.toggle("hidden", v !== S.view));
+  }
+  document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => { S.view = b.dataset.nav; render(); }));
+  window.addEventListener("storage", render);
+  render();
+})();
+</script>
+</body>
+</html>

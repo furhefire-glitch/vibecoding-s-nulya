@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Кот-остров</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#e8d6ac;overscroll-behavior:none}
+  body{font-family:Georgia,'Times New Roman',serif;color:#3a2616;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  #snd{position:fixed;z-index:5;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;
+    background:#f1e2bc;border:2px solid #3a2616;box-shadow:0 0 0 3px #f1e2bc,0 0 0 4px #3a2616;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+  .screen{position:fixed;inset:0;z-index:3;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(3vh + env(safe-area-inset-bottom));cursor:pointer;touch-action:none}
+  .screen[hidden]{display:none}
+  .card{width:100%;max-width:340px;max-height:100%;text-align:center;background:rgba(243,229,193,.96);border:2px solid #3a2616;outline:1px solid #3a2616;outline-offset:4px;padding:14px 14px 16px}
+  h1{font-size:30px;font-style:italic;letter-spacing:1px}
+  p{font-size:16px;line-height:1.35;margin-top:6px}
+  .big{font-family:'Times New Roman',serif;font-size:52px;line-height:1.1;font-weight:bold}
+  button.go{margin-top:12px;font:bold 20px Georgia,serif;color:#f6ead0;background:#9c2a1c;border:2px solid #3a2616;padding:11px 28px;cursor:pointer;touch-action:manipulation}
+  @media (max-height:520px){
+    .screen{align-items:center}
+    h1{font-size:22px}.big{font-size:34px}p{font-size:14px;margin-top:3px}button.go{margin-top:6px;padding:7px 22px;font-size:17px}.card{padding:8px 12px 10px}
+  }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Море и спящий кот-остров"></canvas>
+
+<div id="start" class="screen">
+  <div class="card">
+    <h1>Кот-остров</h1>
+    <p>Почеши кота — он во сне приподнимется, и корабль пройдёт.<br><b>Не чеши слишком долго!</b></p>
+    <p id="startBest"></p>
+    <button class="go" type="button">Отплыть</button>
+  </div>
+</div>
+
+<div id="over" class="screen" hidden>
+  <div class="card">
+    <h1 id="overTitle"></h1>
+    <p id="overWhy"></p>
+    <div class="big" id="overScore">0</div>
+    <p id="overBest"></p>
+    <button class="go" type="button">Ещё раз</button>
+  </div>
+</div>
+
+<button id="snd" type="button"></button>
+
+<noscript>Для игры нужен JavaScript.</noscript>
+
+<script>
+(() => {
+'use strict';
+const H = 700, INK = '#3a2616', RED = '#a32d1d';
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const bg = document.createElement('canvas'), bgc = bg.getContext('2d');
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+/* ---------- память ---------- */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+function readBest() {
+  const s = store.get('catIsland.best');
+  return s && /^\d{1,6}$/.test(s) ? Number(s) : 0;
+}
+let best = readBest();
+let soundOn = store.get('catIsland.sound') !== 'off';
+
+/* ---------- звук: создаётся только после нажатия ---------- */
+let ac = null, master = null, purrGain = null;
+function audioStart() {
+  if (!soundOn) return;
+  try {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.6; master.connect(ac.destination);
+      const o = ac.createOscillator(), lfo = ac.createOscillator(), am = ac.createGain(), depth = ac.createGain(), f = ac.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.value = 52; f.type = 'lowpass'; f.frequency.value = 320;
+      lfo.frequency.value = 24; depth.gain.value = 0.5; am.gain.value = 0.5; lfo.connect(depth); depth.connect(am.gain);
+      purrGain = ac.createGain(); purrGain.gain.value = 0;
+      o.connect(f); f.connect(am); am.connect(purrGain); purrGain.connect(master); o.start(); lfo.start();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+  } catch (e) { ac = null; }
+}
+function tone(freq, to, dur, type, vol, delay) {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), v = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + 0.03); v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(v); v.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+function splash(dur, vol) {
+  if (!ac || !soundOn) return;
+  const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = 900; v.gain.value = vol;
+  s.connect(f); f.connect(v); v.connect(master); s.start();
+}
+function drawSoundButton() {
+  const b = $('snd');
+  b.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3a2616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#3a2616"/>' +
+    (soundOn ? '<path d="M16 9q2 3 0 6M18.5 6.5q4 5.500 0 11"/>' : '<path d="M16 9l6 6M22 9l-6 6" stroke="#a32d1d"/>') + '</svg>';
+  b.setAttribute('aria-label', soundOn ? 'Выключить звук' : 'Включить звук');
+  b.setAttribute('aria-pressed', String(!soundOn));
+}
+
+/* ---------- размеры ---------- */
+let W = 400, scale = 1, ox = 0, oy = 0, vw = 0, vh = 0, dpr = 1;
+let LANES = [], AW = 48, baseTop = [], baseBot = [];
+const NAMES = ['лапа', 'бок', 'хвост'];
+const CP = [ // доля ширины, верх, низ
+  [.015,422,446],[.05,390,462],[.12,394,462],[.24,396,462],[.31,380,476],[.40,340,486],[.50,292,490],
+  [.60,268,490],[.68,296,484],[.74,376,470],[.80,410,462],[.89,408,468],[.945,378,458],[.985,352,392]
+];
+const STEP = 4;
+function lerpCP(x, k) {
+  const f = x / W;
+  if (f <= CP[0][0]) return CP[0][k];
+  for (let i = 1; i < CP.length; i++) if (f <= CP[i][0]) {
+    const a = CP[i - 1], b = CP[i]; return a[k] + (b[k] - a[k]) * (f - a[0]) / (b[0] - a[0]);
+  }
+  return CP[CP.length - 1][k];
+}
+function resize() {
+  vw = Math.max(1, window.innerWidth); vh = Math.max(1, window.innerHeight);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = bg.width = Math.round(vw * dpr); cv.height = bg.height = Math.round(vh * dpr);
+  W = clamp(H * vw / vh, 400, 900);
+  scale = Math.min(vw / W, vh / H); ox = (vw - W * scale) / 2; oy = (vh - H * scale) / 2;
+  LANES = [W * .17, W * .605, W * .845]; AW = Math.min(58, W * .12);
+  baseTop = []; baseBot = [];
+  const x0 = CP[0][0] * W, x1 = CP[CP.length - 1][0] * W;
+  const n = Math.ceil((x1 - x0) / STEP);
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (x1 - x0) * i / n; let t = 0, b = 0;
+    for (let d = -3; d <= 3; d++) { t += lerpCP(x + d * 4, 1); b += lerpCP(x + d * 4, 2); }
+    baseTop.push([x, t / 7]); baseBot.push([x, b / 7]);
+  }
+  paintBackground();
+}
+
+/* ---------- старая карта (рисуется один раз) ---------- */
+function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function paintBackground() {
+  const c = bgc, r = rnd(7);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#e8d6ac'; c.fillRect(0, 0, vw, vh);
+  for (let i = 0; i < 90; i++) {
+    const x = r() * vw, y = r() * vh, rad = 20 + r() * 130, gr = c.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, i % 3 ? 'rgba(150,104,48,.10)' : 'rgba(255,246,214,.28)'); gr.addColorStop(1, 'rgba(150,104,48,0)');
+    c.fillStyle = gr; c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  c.fillStyle = 'rgba(90,60,30,.22)';
+  for (let i = 0; i < vw * vh / 700; i++) c.fillRect(r() * vw, r() * vh, 1 + r(), 1);
+  // румбовые линии
+  const cx = ox + W * scale * .17, cy = oy + 610 * scale;
+  c.strokeStyle = 'rgba(58,38,22,.16)'; c.lineWidth = 1;
+  const far = vw + vh;
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * far, cy + Math.sin(a) * far); c.stroke(); }
+  // волны тушью
+  c.strokeStyle = 'rgba(58,38,22,.30)'; c.lineWidth = 1.2; c.lineCap = 'round';
+  for (let y = 26; y < vh; y += 46) for (let x = (y / 46 % 2) * 40; x < vw; x += 92) {
+    const px = x + r() * 30, py = y + r() * 16;
+    c.beginPath(); c.arc(px, py, 6, 1.15 * Math.PI, 1.85 * Math.PI); c.stroke();
+    c.beginPath(); c.arc(px + 11, py, 6, 1.15 * Math.PI, 1.85 * Math.PI); c.stroke();
+  }
+  // рамка карты
+  c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(4, 4, vw - 8, vh - 8); c.lineWidth = 1; c.strokeRect(9, 9, vw - 18, vh - 18);
+  c.translate(ox, oy); c.scale(scale, scale);
+  // морские пути
+  c.strokeStyle = 'rgba(163,45,29,.55)'; c.lineWidth = 2; c.setLineDash([7, 9]);
+  for (const x of LANES) { c.beginPath(); c.moveTo(x, 75); c.lineTo(x, 630); c.stroke(); }
+  c.setLineDash([]);
+  rose(c, W * .17, 624, 40);
+  // морской змей на полях
+  c.strokeStyle = 'rgba(58,38,22,.7)'; c.lineWidth = 2;
+  const sx = W * .70, sy = 600;
+  for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(sx + i * 28, sy, 11, Math.PI, 0); c.arc(sx + i * 28, sy, 5, 0, Math.PI, true); c.closePath(); c.stroke(); }
+  c.beginPath(); c.moveTo(sx + 84, sy); c.quadraticCurveTo(sx + 86, sy - 28, sx + 102, sy - 22); c.quadraticCurveTo(sx + 104, sy - 14, sx + 94, sy - 15); c.stroke();
+  c.fillStyle = INK; c.beginPath(); c.arc(sx + 96, sy - 21, 1.6, 0, 7); c.fill();
+  c.font = 'italic 13px Georgia,serif'; c.textAlign = 'center'; c.fillText('здесь водится кот', sx + 45, sy + 26);
+}
+function rose(c, x, y, R) {
+  c.save(); c.translate(x, y); c.strokeStyle = INK; c.lineWidth = 1.2;
+  c.fillStyle = 'rgba(232,214,172,.95)'; c.beginPath(); c.arc(0, 0, R * .72, 0, 7); c.fill(); c.stroke();
+  c.beginPath(); c.arc(0, 0, R * .64, 0, 7); c.stroke();
+  for (let i = 7; i >= 0; i--) {
+    const len = i % 2 ? R * .6 : R;
+    c.save(); c.rotate(i * Math.PI / 4);
+    for (const s of [-1, 1]) {
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len); c.lineTo(s * R * .13, -R * .17); c.closePath();
+      c.fillStyle = s < 0 ? (i ? INK : RED) : '#f0e0b8'; c.fill(); c.stroke();
+    }
+    c.restore();
+  }
+  c.fillStyle = INK; c.font = 'bold 13px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('С', 0, -R - 9); c.fillText('Ю', 0, R + 9); c.fillText('З', -R - 9, 0); c.fillText('В', R + 9, 0);
+  c.restore();
+}
+
+/* ---------- состояние ---------- */
+let S;
+const pointers = new Map();
+function newState(mode) {
+  return { mode, t: 0, score: 0, lives: 3, wake: 0, spawnIn: .3, ships: [], fx: [], endT: 0, why: '', lastLane: -1, record: false,
+    parts: [0, 1, 2].map(() => ({ lift: 0, hold: 0, touched: false })) };
+}
+function startGame() {
+  pointers.clear(); S = newState('play');
+  $('start').hidden = true; $('over').hidden = true;
+  audioStart(); tone(330, 440, .18, 'triangle', .18);
+}
+function endGame(why) {
+  S.mode = 'over'; S.why = why; S.endT = 0; pointers.clear();
+  S.record = S.score > best;
+  best = Math.max(best, readBest(), S.score); store.set('catIsland.best', String(best));
+  if (why === 'wake') {
+    for (const s of S.ships) if (!s.sunk) s.swept = true;
+    tone(620, 260, .7, 'sawtooth', .16); tone(500, 200, .6, 'triangle', .14, .15); splash(1.6, .8);
+  }
+  $('overTitle').textContent = why === 'wake' ? 'Кот проснулся!' : 'Флот разбит';
+  $('overWhy').textContent = why === 'wake' ? 'Его чесали слишком долго. Он потянулся, и волна унесла всех.' : 'Три корабля врезались в спящего кота.';
+  $('overScore').textContent = String(S.score);
+  $('overBest').textContent = S.record ? 'Новый рекорд!' : 'Лучший счёт: ' + best;
+}
+function showStartBest() { $('startBest').textContent = best ? 'Лучший счёт: ' + best : ''; }
+
+/* ---------- ввод ---------- */
+function world(e) { return { x: (e.clientX - ox) / scale, y: (e.clientY - oy) / scale }; }
+function partAt(p) {
+  if (p.y < 220 || p.y > 540) return -1;
+  let found = -1, bd = 1e9;
+  for (let i = 0; i < 3; i++) {
+    const d = Math.abs(p.x - LANES[i]);
+    const reach = Math.max(AW + 14, W * .12);
+    if (d < reach && d < bd) { bd = d; found = i; }
+  }
+  return found;
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.button > 0 || S.mode !== 'play') return;
+  e.preventDefault(); audioStart();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = world(e); pointers.set(e.pointerId, { x: p.x, y: p.y, rub: 0 });
+});
+cv.addEventListener('pointermove', e => {
+  const q = pointers.get(e.pointerId); if (!q) return;
+  if (e.pointerType === 'mouse' && !(e.buttons & 1)) { pointers.delete(e.pointerId); return; }
+  const p = world(e); q.rub = Math.min(60, q.rub + Math.hypot(p.x - q.x, p.y - q.y)); q.x = p.x; q.y = p.y;
+});
+const release = e => pointers.delete(e.pointerId);
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('lostpointercapture', release);
+window.addEventListener('blur', () => pointers.clear());
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => {
+  pointers.clear(); last = 0;
+  if (ac) { try { document.hidden ? ac.suspend() : (soundOn && ac.resume()); } catch (e) {} }
+});
+$('start').addEventListener('click', startGame);
+// новая игра только по отдельному нажатию: палец, которым разбудили кота, не должен закрыть итог
+let overArmed = false;
+$('over').addEventListener('pointerdown', () => { overArmed = S.mode === 'over' && S.endT > .45; });
+$('over').addEventListener('click', e => {
+  const ok = S.mode === 'over' && S.endT > .45 && (overArmed || e.detail === 0);
+  overArmed = false; if (ok) startGame();
+});
+$('snd').addEventListener('click', e => {
+  e.stopPropagation();
+  soundOn = !soundOn; store.set('catIsland.sound', soundOn ? 'on' : 'off'); drawSoundButton();
+  if (soundOn) { audioStart(); tone(520, 660, .15, 'triangle', .2); } else if (ac) { try { ac.suspend(); } catch (err) {} }
+  $('snd').blur();
+});
+window.addEventListener('keydown', e => {
+  if (e.repeat || (e.key !== 'Enter' && e.key !== ' ') || e.target === $('snd')) return;
+  if (S.mode === 'start' || (S.mode === 'over' && S.endT > .45)) { e.preventDefault(); startGame(); }
+});
+window.addEventListener('resize', () => { pointers.clear(); resize(); });
+
+/* ---------- ход игры ---------- */
+function gateY(i) { let m = 999; for (const [x, y] of baseTop) if (Math.abs(x - LANES[i]) < 26) m = Math.min(m, y); return m - 22; }
+function exitY(i) { let m = 0; for (const [x, y] of baseBot) if (Math.abs(x - LANES[i]) < 26) m = Math.max(m, y); return m + 34; }
+function update(dt) {
+  S.t += dt;
+  for (const f of S.fx) f.t += dt;
+  S.fx = S.fx.filter(f => f.t < f.life);
+  let scratching = 0;
+  if (S.mode === 'play') {
+    const active = new Set();
+    for (const q of pointers.values()) {
+      const i = partAt(q); const rubbing = q.rub > 1;
+      if (i >= 0 && !active.has(i)) {
+        active.add(i);
+        const P = S.parts[i];
+        P.lift = Math.min(1, P.lift + dt * (rubbing ? 3.4 : 2.0)); P.hold = 3; P.touched = true;
+        if (rubbing && Math.random() < dt * 14) S.fx.push({ kind: 'scratch', x: q.x, y: q.y, t: 0, life: .35 });
+      }
+      q.rub = Math.max(0, q.rub - dt * 120);
+    }
+    scratching = active.size;
+    // чем дольше чешут, тем ближе пробуждение; в покое кот снова засыпает крепче
+    if (scratching) S.wake += dt * .30 * (1 + (scratching - 1) * .6);
+    else S.wake = Math.max(0, S.wake - dt * .16);
+    if (S.wake >= 1) { S.wake = 1; endGame('wake'); scratching = 0; }
+  }
+  if (purrGain) purrGain.gain.value = soundOn && scratching ? .10 + S.wake * .14 : 0;
+
+  for (let i = 0; i < 3; i++) {
+    const P = S.parts[i];
+    if (S.mode === 'over' && S.why === 'wake') { P.lift = Math.max(0, P.lift - dt * 2); continue; }
+    const under = S.ships.some(s => s.lane === i && s.entered && !s.done && !s.sunk);
+    P.hold -= dt;
+    if (P.hold <= 0 && !under) P.lift = Math.max(0, P.lift - dt * 1.3);
+  }
+
+  if (S.mode === 'play') {
+    S.spawnIn -= dt;
+    if (S.spawnIn <= 0) {
+      let lane = S.score === 0 && !S.ships.length && S.lives === 3 ? 1 : Math.floor(Math.random() * 3);
+      if (lane === S.lastLane && Math.random() < .5) lane = (lane + 1 + Math.floor(Math.random() * 2)) % 3;
+      S.lastLane = lane;
+      S.ships.push({ lane, y: 62, t: Math.random() * 6, entered: false, done: false, sunk: 0, swept: false, sx: 0 });
+      S.spawnIn = Math.max(1.9, 4 - S.score * .08) + Math.random() * .5;
+    }
+  }
+  const speed = 52 + Math.min(S.score, 35) * 1.8;
+  for (const s of S.ships) {
+    s.t += dt;
+    if (s.sunk) { s.sunk += dt; continue; }
+    if (s.swept) { s.y += (s.y < 390 ? -1 : 1) * dt * 420; s.sx += (LANES[s.lane] < W / 2 ? -1 : 1) * dt * 260; continue; }
+    if (S.mode === 'start') continue;
+    s.y += speed * dt * (S.mode === 'over' && !s.entered ? 0 : 1);
+    if (S.mode !== 'play') continue;
+    if (!s.entered && s.y >= gateY(s.lane)) {
+      if (S.parts[s.lane].lift >= .6) s.entered = true;
+      else {
+        s.sunk = .001; s.y = gateY(s.lane); S.lives--;
+        S.fx.push({ kind: 'splash', x: LANES[s.lane], y: s.y + 10, t: 0, life: .9 });
+        splash(.5, .7); tone(160, 70, .3, 'square', .1);
+        if (S.lives <= 0) { endGame('ships'); }
+      }
+    }
+    if (s.entered && !s.done && s.y >= exitY(s.lane)) {
+      s.done = true; S.score++;
+      S.fx.push({ kind: 'plus', x: LANES[s.lane], y: s.y, t: 0, life: 1 });
+      tone(660, 660, .16, 'triangle', .2); tone(880, 880, .22, 'triangle', .18, .1);
+    }
+  }
+  S.ships = S.ships.filter(s => s.y < H + 60 && s.y > -80 && s.sunk < 1.2);
+  if (S.mode === 'over') {
+    const before = S.endT; S.endT += dt;
+    const delay = S.why === 'wake' ? .7 : .3;
+    if (before < delay && S.endT >= delay) $('over').hidden = false;
+  }
+}
+
+/* ---------- рисование ---------- */
+function ship(s) {
+  g.save(); g.translate(LANES[s.lane] + s.sx, s.y);
+  if (s.sunk) { g.globalAlpha = clamp(1.2 - s.sunk, 0, 1); g.translate(0, s.sunk * 14); g.rotate(s.sunk * 1.1); }
+  else g.rotate(Math.sin(s.t * 3) * (s.swept ? .6 : .06));
+  if (s.done) g.translate(0, Math.sin(s.t * 4));
+  g.strokeStyle = INK; g.lineWidth = 1.6; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(-21, 4); g.quadraticCurveTo(-15, 19, 0, 19); g.quadraticCurveTo(16, 19, 23, 1); g.lineTo(9, 6); g.lineTo(-13, 6); g.closePath();
+  g.fillStyle = '#8a5a30'; g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(0, 6); g.lineTo(0, -30); g.stroke();
+  g.fillStyle = '#b3321f';
+  g.beginPath(); g.moveTo(1, -26); g.quadraticCurveTo(22, -14, 17, 1); g.quadraticCurveTo(8, -3, 1, 0); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-2, -21); g.quadraticCurveTo(-17, -10, -15, 1); g.lineTo(-2, 0); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(0, -30); g.lineTo(12, -33); g.lineTo(0, -36); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-28, 19); g.quadraticCurveTo(-18, 24, -8, 21); g.moveTo(6, 22); g.quadraticCurveTo(18, 25, 28, 18); g.stroke();
+  g.restore();
+}
+function arch(x) {
+  let v = 0;
+  for (let i = 0; i < 3; i++) {
+    const d = Math.abs(x - LANES[i]) / AW;
+    if (d < 1) v = Math.max(v, S.parts[i].lift * (1 - d * d * d * d));
+  }
+  return v;
+}
+function cat() {
+  const woke = S.mode === 'over' && S.why === 'wake';
+  const st = woke ? Math.sin(clamp(S.endT / 1.4, 0, 1) * Math.PI) : 0;
+  const breath = Math.sin(S.t * 1.6) * 2.5;
+  g.save();
+  g.translate(0, 470); g.scale(1, 1 + st * .28); g.translate(0, -470);
+  const top = [], bot = [];
+  for (let i = 0; i < baseTop.length; i++) {
+    const x = baseTop[i][0], a = arch(x), t = baseTop[i][1], b = baseBot[i][1];
+    const body = x > W * .3 && x < W * .75 ? Math.sin((x / W - .3) / .45 * Math.PI) : 0;
+    const nt = t - a * 40 - breath * body;
+    top.push([x, nt]);
+    bot.push([x, b - a * Math.max(0, b - nt - 40)]);
+  }
+  const outline = () => {
+    g.beginPath(); g.moveTo(top[0][0], top[0][1]);
+    for (const p of top) g.lineTo(p[0], p[1]);
+    for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
+    g.closePath();
+  };
+  // береговые линии, как на старых картах
+  g.lineJoin = 'round';
+  for (const [w, col] of [[22, 'rgba(58,38,22,.25)'], [19, '#e8d6ac'], [12, 'rgba(58,38,22,.4)'], [9.5, '#e8d6ac']]) {
+    outline(); g.lineWidth = w; g.strokeStyle = col; g.stroke();
+  }
+  outline(); g.fillStyle = '#c99a5b'; g.fill();
+  g.save(); outline(); g.clip();
+  g.strokeStyle = 'rgba(92,52,24,.75)'; g.lineWidth = 7; g.lineCap = 'round';
+  for (const f of [.45, .51, .57, .63, .69]) {
+    const x = W * f, i = nearest(top, x);
+    g.beginPath(); g.moveTo(x, top[i][1]); g.quadraticCurveTo(x + 16, top[i][1] + 28, x + 4, top[i][1] + 62); g.stroke();
+  }
+  for (const f of [.83, .885, .935]) { const i = nearest(top, W * f); g.beginPath(); g.moveTo(W * f, top[i][1]); g.lineTo(W * f + 10, bot[i][1]); g.stroke(); }
+  g.strokeStyle = 'rgba(58,38,22,.45)'; g.lineWidth = 1;
+  for (let i = 2; i < bot.length - 1; i += 2) { g.beginPath(); g.moveTo(bot[i][0], bot[i][1]); g.lineTo(bot[i][0] - 6, bot[i][1] - 14); g.stroke(); }
+  g.restore();
+  outline(); g.lineWidth = 2.6; g.strokeStyle = INK; g.stroke();
+  // пальцы на лапе
+  g.lineWidth = 2;
+  { const x = W * .05, i = nearest(bot, x), y = bot[i][1];
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + k * 9 - 6, y - 2); g.quadraticCurveTo(x + k * 9 - 4, y - 16, x + k * 9 + 1, y - 18); g.stroke(); } }
+  // островные приметы: пальма и маяк на спине
+  { const i = nearest(top, W * .53), x = top[i][0], y = top[i][1] + 2;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - 7, y - 16, x - 2, y - 30); g.stroke();
+    g.fillStyle = '#6d7441';
+    for (const a of [-2.9, -2.2, -1.1, -.3]) { g.beginPath(); g.moveTo(x - 2, y - 30); g.quadraticCurveTo(x - 2 + Math.cos(a) * 14, y - 40 + Math.sin(a) * 8, x - 2 + Math.cos(a) * 22, y - 27 + Math.sin(a) * 9); g.quadraticCurveTo(x - 2 + Math.cos(a) * 11, y - 30 + Math.sin(a) * 6, x - 2, y - 30); g.fill(); g.stroke(); } }
+  { const i = nearest(top, W * .665), x = top[i][0], y = top[i][1] + 5;
+    g.fillStyle = '#f1e2bc'; g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x - 4, y - 25); g.lineTo(x + 4, y - 25); g.lineTo(x + 7, y); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = RED; g.fillRect(x - 5, y - 16, 10, 6); g.beginPath(); g.moveTo(x - 6, y - 25); g.lineTo(x, y - 34); g.lineTo(x + 6, y - 25); g.closePath(); g.fill(); g.stroke(); }
+  head(W * .375, 380 + breath * .6 - st * 26, woke);
+  g.restore();
+}
+function nearest(arr, x) {
+  const x0 = arr[0][0], step = (arr[arr.length - 1][0] - x0) / (arr.length - 1);
+  return clamp(Math.round((x - x0) / step), 0, arr.length - 1);
+}
+function head(x, y, woke) {
+  const R = Math.min(56, W * .13);
+  g.save(); g.translate(x, y); g.scale(R / 52, R / 52);
+  g.strokeStyle = INK; g.lineWidth = 2.6; g.lineJoin = 'round'; g.lineCap = 'round';
+  const twitch = S.wake > .55 ? Math.sin(S.t * 18) * 4 : 0;
+  for (const s of [-1, 1]) {
+    g.fillStyle = '#c99a5b'; g.beginPath(); g.moveTo(s * 46, -18); g.lineTo(s * 40 + (s > 0 ? twitch : 0), -66); g.lineTo(s * 10, -42); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#b8705a'; g.beginPath(); g.moveTo(s * 37, -30); g.lineTo(s * 36 + (s > 0 ? twitch : 0), -53); g.lineTo(s * 19, -41); g.closePath(); g.fill();
+  }
+  g.fillStyle = '#d2a566'; g.beginPath(); g.ellipse(0, 0, 52, 46, 0, 0, 7); g.fill(); g.stroke();
+  g.lineWidth = 5; g.strokeStyle = 'rgba(92,52,24,.75)';
+  g.beginPath(); g.moveTo(0, -43); g.lineTo(0, -28); g.moveTo(-14, -41); g.lineTo(-10, -29); g.moveTo(14, -41); g.lineTo(10, -29); g.stroke();
+  g.strokeStyle = INK; g.lineWidth = 2.6;
+  for (const s of [-1, 1]) {
+    const ex = s * 21;
+    const open = woke ? 1 : S.wake > .65 && s > 0 ? clamp((S.wake - .65) / .35, 0, 1) * .7 : 0;
+    if (open > 0) {
+      g.fillStyle = '#f2c230'; g.beginPath(); g.ellipse(ex, -7, 12, 2 + 10 * open, 0, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = INK; g.beginPath(); g.ellipse(ex, -7, 3, 1 + 8 * open, 0, 0, 7); g.fill();
+    } else { g.beginPath(); g.arc(ex, -12, 11, .2 * Math.PI, .8 * Math.PI); g.stroke(); }
+  }
+  g.fillStyle = '#8c3a2a'; g.beginPath(); g.moveTo(-7, 6); g.lineTo(7, 6); g.lineTo(0, 13); g.closePath(); g.fill();
+  if (woke) { g.fillStyle = '#6d1f16'; g.beginPath(); g.ellipse(0, 27, 13, 12, 0, 0, 7); g.fill(); g.stroke(); }
+  else { g.beginPath(); g.moveTo(0, 13); g.quadraticCurveTo(-4, 24, -14, 19); g.moveTo(0, 13); g.quadraticCurveTo(4, 24, 14, 19); g.stroke(); }
+  g.lineWidth = 1.3;
+  for (const s of [-1, 1]) for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(s * 22, 13 + k * 4); g.quadraticCurveTo(s * 45, 9 + k * 8, s * 70, 12 + k * 14); g.stroke(); }
+  g.restore();
+  if (!woke && S.wake < .5) {
+    g.fillStyle = INK; g.textAlign = 'center';
+    for (let k = 0; k < 3; k++) {
+      const p = (S.t * .35 + k / 3) % 1;
+      g.globalAlpha = Math.sin(p * Math.PI); g.font = 'italic ' + (12 + p * 14) + 'px Georgia,serif';
+      g.fillText('z', x - 34 - p * 24, y - 60 - p * 60);
+    }
+    g.globalAlpha = 1;
+  }
+}
+function label(text, x, y, size, color) {
+  g.font = 'italic bold ' + size + 'px "Times New Roman",Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#f1e2bc'; g.strokeText(text, x, y);
+  g.fillStyle = color || INK; g.fillText(text, x, y);
+}
+function hand(x, y) {
+  g.save(); g.translate(x + Math.sin(S.t * 9) * 20, y); g.rotate(-.35);
+  g.fillStyle = '#fbf0d4'; g.strokeStyle = INK; g.lineWidth = 2.2; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(-5, 2); g.lineTo(-5, -5); g.quadraticCurveTo(0, -11, 5, -5); g.lineTo(5, 14); g.quadraticCurveTo(20, 12, 19, 26); g.lineTo(16, 40); g.lineTo(-6, 40); g.lineTo(-17, 22); g.quadraticCurveTo(-14, 15, -5, 23); g.closePath(); g.fill(); g.stroke();
+  g.restore();
+}
+function hud() {
+  // счёт и корабли в запасе
+  g.textAlign = 'left';
+  label(String(S.score), 30, 40, 36);
+  for (let i = 0; i < 3; i++) {
+    g.save(); g.translate(22 + i * 22, 76);
+    g.strokeStyle = INK; g.lineWidth = 1.3; g.fillStyle = i < S.lives ? '#b3321f' : 'rgba(58,38,22,.12)';
+    g.beginPath(); g.moveTo(0, -13); g.quadraticCurveTo(11, -5, 8, 4); g.lineTo(0, 4); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-8, 6); g.lineTo(9, 6); g.lineTo(5, 11); g.lineTo(-4, 11); g.closePath(); g.stroke();
+    g.restore();
+  }
+  if (best) label('рекорд ' + Math.max(best, S.score), 46, 103, 13);
+  // чуткость сна
+  const w = Math.min(280, W * .66), x = W / 2 - w / 2 + (W < 600 ? W * .12 : 0), y = 668;
+  g.fillStyle = '#f1e2bc'; g.fillRect(x, y, w, 14);
+  g.fillStyle = S.wake > .65 ? RED : '#8a6a35'; g.fillRect(x, y, w * S.wake, 14);
+  g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x, y, w, 14);
+  label(S.wake > .65 ? 'Тсс! Просыпается — отпусти!' : 'сон кота', x + w / 2, y - 14, 15, S.wake > .65 ? RED : INK);
+}
+function draw() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0);
+  g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
+  g.textBaseline = 'alphabetic';
+  for (const s of S.ships) if (!s.swept) ship(s);
+  cat();
+  for (const s of S.ships) if (s.swept) ship(s);
+  for (let i = 0; i < 3; i++) label(NAMES[i], LANES[i], 525, 17);
+  if (S.mode === 'play') {
+    let urgent = null;
+    for (const s of S.ships) if (!s.entered && !s.sunk && S.parts[s.lane].lift < .6 && (!urgent || s.y > urgent.y)) urgent = s;
+    for (const s of S.ships) if (!s.entered && !s.sunk && S.parts[s.lane].lift < .6 && s.y > 120) label('!', LANES[s.lane] + 30, s.y - 14, 28 + Math.sin(S.t * 10) * 3, RED);
+    if (urgent && S.score < 3 && !pointers.size) {
+      const y = 438;
+      hand(LANES[urgent.lane], y);
+      label('зажми и чеши!', clamp(LANES[urgent.lane], 90, W - 90), 552, 19, RED);
+    }
+  }
+  for (const f of S.fx) {
+    const p = f.t / f.life;
+    g.globalAlpha = 1 - p; g.strokeStyle = INK; g.lineWidth = 2;
+    if (f.kind === 'scratch') for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(f.x + k * 7 - 5, f.y - 9 - p * 10); g.lineTo(f.x + k * 7 + 3, f.y + 7 - p * 10); g.stroke(); }
+    else if (f.kind === 'splash') for (let k = 1; k <= 3; k++) { g.beginPath(); g.ellipse(f.x, f.y, k * 12 + p * 30, k * 4 + p * 10, 0, 0, 7); g.stroke(); }
+    else label('+1', f.x, f.y - p * 30, 24, RED);
+    g.globalAlpha = 1;
+  }
+  // волна после пробуждения
+  if (S.mode === 'over' && S.why === 'wake' && S.endT < 2.2) {
+    const R = 60 + S.endT * 520;
+    g.strokeStyle = INK; g.globalAlpha = clamp(1 - S.endT / 2.2, 0, 1);
+    for (let k = 0; k < 4; k++) {
+      const r = R - k * 34; if (r <= 0) continue;
+      g.lineWidth = 4 - k * .7; g.beginPath();
+      for (let a = 0; a <= 6.30; a += .05) {
+        const rr = r + Math.sin(a * 28) * 6, px = W / 2 + Math.cos(a) * rr, py = 390 + Math.sin(a) * rr * .8;
+        a ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  if (S.mode !== 'start') hud();
+}
+
+/* ---------- запуск ---------- */
+let last = 0;
+function frame(now) {
+  const dt = last ? clamp((now - last) / 1000, 0, .05) : 0; last = now;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+S = newState('start');
+S.ships.push({ lane: 0, y: 190, t: 0, entered: false, done: false, sunk: 0, swept: false, sx: 0 },
+             { lane: 2, y: 268, t: 2, entered: false, done: false, sunk: 0, swept: false, sx: 0 });
+resize(); drawSoundButton(); showStartBest();
+requestAnimationFrame(frame);
+
+// только чтение — для самопроверки
+window.kotState = () => ({ mode: S.mode, why: S.why, score: S.score, lives: S.lives, wake: S.wake, best, soundOn,
+  audio: ac ? ac.state : 'none', lifts: S.parts.map(p => p.lift),
+  ships: S.ships.map(s => ({ lane: s.lane, y: s.y, entered: s.entered, sunk: !!s.sunk })),
+  lanes: LANES.map(x => ({ x: ox + x * scale, y: oy + 440 * scale })) });
+})();
+</script>
+</body>
+</html>

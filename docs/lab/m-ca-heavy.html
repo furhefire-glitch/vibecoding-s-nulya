@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>КОНТУР — Запись в барбершоп</title>
+  <style id="app-styles">
+    :root {
+      --bg: #F5F4F0;
+      --surface: #FFFFFF;
+      --surface-subtle: #FAF9F6;
+      --surface-selected: #18181B;
+      --border: #E2E0D8;
+      --border-strong: #C8C5BA;
+      --text: #161615;
+      --text-secondary: #52504A;
+      --text-muted: #6B6860;
+      --text-on-dark: #FFFFFF;
+      --accent-bg: #FFEDD5;
+      --accent-border: #FDBA74;
+      --accent-text: #9A3412;
+      --success-bg: #ECFDF5;
+      --success-border: #6EE7B7;
+      --success-text: #065F46;
+      --danger-bg: #FEF2F2;
+      --danger-border: #FCA5A5;
+      --danger-text: #991B1B;
+      --danger-solid: #B91C1C;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow-card: 0 2px 12px rgba(22, 22, 21, 0.05);
+      --ease: 0.18s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    /* Шапка */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-selected);
+      color: var(--text-on-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .my-bookings-pill {
+      min-height: 44px;
+      padding: var(--space-2) var(--space-3);
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      touch-action: manipulation;
+      transition: background-color var(--ease), border-color var(--ease), transform 0.12s ease;
+    }
+
+    .my-bookings-pill:hover {
+      background: #ECEAE3;
+    }
+
+    .my-bookings-pill:active {
+      transform: scale(0.98);
+    }
+
+    .pill-count {
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: var(--surface-selected);
+      color: var(--text-on-dark);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .info-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .info-chip {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .info-chip-accent {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+    }
+
+    /* Основной контент и карточки */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-3);
+    }
+
+    .step-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--surface-selected);
+      color: var(--text-on-dark);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .step-hint {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Кнопки выбора: общие состояния */
+    .choice-btn {
+      appearance: none;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      text-align: left;
+      touch-action: manipulation;
+      transition: background-color var(--ease), border-color var(--ease), color var(--ease), transform 0.12s ease, box-shadow var(--ease);
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--surface-subtle);
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .choice-btn.is-selected,
+    .choice-btn.is-selected:hover {
+      background: var(--surface-selected);
+      border-color: var(--surface-selected);
+      color: var(--text-on-dark);
+      box-shadow: 0 4px 12px rgba(24, 24, 27, 0.18);
+    }
+
+    .choice-btn:focus-visible,
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible,
+    .btn-danger:focus-visible,
+    .field-input:focus-visible,
+    .my-bookings-pill:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    /* Шаг 1: Мастера */
+    .masters-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+
+    .master-card {
+      min-height: 76px;
+      padding: var(--space-3) var(--space-4);
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .master-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: #ECEAE3;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color var(--ease), color var(--ease);
+    }
+
+    .master-card.is-selected .master-avatar {
+      background: rgba(255, 255, 255, 0.18);
+      color: var(--text-on-dark);
+    }
+
+    .master-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .master-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .master-days {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .master-card.is-selected .master-days {
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    /* Шаг 2: Услуги */
+    .services-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .service-card {
+      min-height: 64px;
+      padding: var(--space-3) var(--space-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .service-main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .service-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .service-duration {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .service-card.is-selected .service-duration {
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .service-price-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-shrink: 0;
+      gap: 2px;
+    }
+
+    .service-price {
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .service-old-price {
+      font-size: 12px;
+      text-decoration: line-through;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .service-card.is-selected .service-old-price {
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .discount-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+    }
+
+    .service-card.is-selected .discount-tag {
+      background: #FDBA74;
+      color: #431407;
+    }
+
+    /* Шаг 3: Даты (15 дней: сегодня + 14 дней вперёд) */
+    .dates-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+
+    .date-btn {
+      min-height: 68px;
+      padding: var(--space-2) var(--space-1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+      position: relative;
+    }
+
+    .date-btn.is-muted:not(.is-selected) {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      border-style: dashed;
+    }
+
+    .date-weekday {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .date-day {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .date-note {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      line-height: 1.1;
+    }
+
+    .date-note-discount {
+      color: var(--accent-text);
+    }
+
+    .date-btn.is-selected .date-note,
+    .date-btn.is-selected .date-note-discount {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* Шаг 4: Слоты времени */
+    .slots-groups {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .slot-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .slot-group-label {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: var(--space-2);
+    }
+
+    .slot-btn {
+      min-height: 48px;
+      padding: var(--space-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* Пустые состояния */
+    .empty-box {
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: var(--space-5) var(--space-4);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .empty-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .empty-text {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 360px;
+    }
+
+    /* Шаг 5: Сводка и форма */
+    .summary-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-3);
+      font-size: 14px;
+    }
+
+    .summary-label {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .summary-value {
+      font-weight: 700;
+      text-align: right;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .summary-total {
+      padding-top: var(--space-2);
+      margin-top: var(--space-1);
+      border-top: 1px solid var(--border);
+      font-size: 16px;
+    }
+
+    .summary-total .summary-value {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .booking-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field-input {
+      width: 100%;
+      min-height: 50px;
+      padding: var(--space-3) var(--space-4);
+      font: inherit;
+      font-size: 16px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      transition: border-color var(--ease), box-shadow var(--ease);
+    }
+
+    .field-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .field-input.is-invalid {
+      border-color: var(--danger-solid);
+      background: #FFFBFB;
+    }
+
+    /* Кнопки действий */
+    .btn-primary {
+      appearance: none;
+      width: 100%;
+      min-height: 54px;
+      padding: var(--space-3) var(--space-4);
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--surface-selected);
+      color: var(--text-on-dark);
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color var(--ease), opacity var(--ease), transform 0.12s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #27272A;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      min-height: 44px;
+      padding: var(--space-2) var(--space-4);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color var(--ease), border-color var(--ease);
+    }
+
+    .btn-secondary:hover {
+      background: #ECEAE3;
+    }
+
+    .btn-danger {
+      appearance: none;
+      min-height: 44px;
+      padding: var(--space-2) var(--space-4);
+      border: 1.5px solid var(--danger-border);
+      border-radius: var(--radius-sm);
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color var(--ease), border-color var(--ease);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #FEE2E2;
+    }
+
+    .btn-danger-solid {
+      background: var(--danger-solid);
+      border-color: var(--danger-solid);
+      color: var(--text-on-dark);
+    }
+
+    .btn-danger-solid:hover:not(:disabled) {
+      background: #991B1B;
+    }
+
+    .cancel-policy-note {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Уведомления и ошибки */
+    .notice,
+    .form-feedback {
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .notice-success,
+    .feedback-success {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .notice-error,
+    .feedback-error {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    /* Мои записи */
+    .bookings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .bookings-badge {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-strong);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bookings-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .booking-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .booking-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .booking-service {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .booking-price {
+      font-size: 16px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .booking-details {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .booking-detail-strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .booking-client {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .booking-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding-top: var(--space-2);
+      border-top: 1px solid var(--border);
+    }
+
+    .confirm-cancel-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      width: 100%;
+    }
+
+    .confirm-cancel-group button {
+      flex: 1 1 120px;
+    }
+
+    .cancel-locked-note {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .booking-inline-error {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger-text);
+    }
+
+    .footer {
+      text-align: center;
+      padding: var(--space-2) var(--space-3) var(--space-5);
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .footer p {
+      margin: 0;
+    }
+
+    /* Узкие экраны (320px–390px) */
+    @media (max-width: 390px) {
+      .page {
+        padding: var(--space-3);
+        gap: var(--space-3);
+      }
+
+      .card,
+      .topbar {
+        padding: var(--space-4);
+      }
+
+      .dates-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 350px) {
+      .masters-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .service-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .service-price-wrap {
+        align-items: flex-start;
+        flex-direction: row;
+        gap: var(--space-2);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✂</span>
+          <div class="brand-text">
+            <h1 class="brand-title">КОНТУР</h1>
+            <p class="brand-subtitle">Барбершоп · онлайн-запись за минуту</p>
+          </div>
+        </div>
+        <a href="#bookings-section" class="my-bookings-pill" id="jump-bookings-btn">
+          <span>Мои записи</span>
+          <span class="pill-count" id="header-bookings-count">0</span>
+        </a>
+      </div>
+
+      <div class="info-strip" aria-label="Режим работы и акции">
+        <span class="info-chip">Ежедневно 10:00–20:00</span>
+        <span class="info-chip">Перерыв 14:00–15:00</span>
+        <span class="info-chip info-chip-accent">Вторник: −10% кроме детской</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div id="global-notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="card" aria-labelledby="step-master-title">
+        <div class="step-header">
+          <span class="step-badge">1</span>
+          <div>
+            <h2 class="step-title" id="step-master-title">Выберите мастера</h2>
+            <p class="step-hint">У каждого мастера свой график работы</p>
+          </div>
+        </div>
+        <div class="masters-grid" id="masters-container" role="radiogroup" aria-labelledby="step-master-title"></div>
+      </section>
+
+      <section class="card" aria-labelledby="step-service-title">
+        <div class="step-header">
+          <span class="step-badge">2</span>
+          <div>
+            <h2 class="step-title" id="step-service-title">Выберите услугу</h2>
+            <p class="step-hint" id="service-discount-hint">По вторникам скидка 10% на всё, кроме детской стрижки</p>
+          </div>
+        </div>
+        <div class="services-list" id="services-container" role="radiogroup" aria-labelledby="step-service-title"></div>
+      </section>
+
+      <section class="card" aria-labelledby="step-date-title">
+        <div class="step-header">
+          <span class="step-badge">3</span>
+          <div>
+            <h2 class="step-title" id="step-date-title">Выберите день</h2>
+            <p class="step-hint">Запись открыта на 14 дней вперёд</p>
+          </div>
+        </div>
+        <div class="dates-grid" id="dates-container" role="radiogroup" aria-labelledby="step-date-title"></div>
+      </section>
+
+      <section class="card" aria-labelledby="step-time-title">
+        <div class="step-header">
+          <span class="step-badge">4</span>
+          <div>
+            <h2 class="step-title" id="step-time-title">Свободное время</h2>
+            <p class="step-hint" id="time-step-subtitle">Шаг 15 минут · не позже чем за 2 часа до начала</p>
+          </div>
+        </div>
+        <div id="slots-container" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="confirm-section" aria-labelledby="step-confirm-title">
+        <div class="step-header">
+          <span class="step-badge">5</span>
+          <div>
+            <h2 class="step-title" id="step-confirm-title">Ваши данные</h2>
+            <p class="step-hint">До 2 действующих записей на один номер телефона</p>
+          </div>
+        </div>
+
+        <div class="summary-box" id="booking-summary" aria-live="polite"></div>
+
+        <form id="booking-form" class="booking-form" novalidate>
+          <div class="field">
+            <label class="field-label" for="client-name">Ваше имя</label>
+            <input
+              class="field-input"
+              type="text"
+              id="client-name"
+              name="name"
+              maxlength="200"
+              autocomplete="name"
+              placeholder="Например, Александр"
+              required
+            >
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-phone">Телефон</label>
+            <input
+              class="field-input"
+              type="tel"
+              id="client-phone"
+              name="phone"
+              maxlength="24"
+              inputmode="tel"
+              autocomplete="tel"
+              placeholder="+7 999 123-45-67"
+              required
+            >
+          </div>
+
+          <div id="form-feedback" class="form-feedback" role="alert" aria-live="assertive" hidden></div>
+
+          <button type="submit" class="btn-primary" id="submit-booking-btn">
+            Записаться
+          </button>
+          <p class="cancel-policy-note">Отменить запись можно не позже чем за 3 часа до начала визита.</p>
+        </form>
+      </section>
+
+      <section class="card bookings-card" id="bookings-section" aria-labelledby="bookings-title">
+        <div class="bookings-header">
+          <div>
+            <h2 class="step-title" id="bookings-title">Мои записи</h2>
+            <p class="step-hint">Действующие визиты в этом браузере</p>
+          </div>
+          <span class="bookings-badge" id="section-bookings-count">0</span>
+        </div>
+        <div id="bookings-list" class="bookings-list" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Барбершоп «КОНТУР» · Ежедневно с 10:00 до 20:00 (перерыв 14:00–15:00)</p>
+    </footer>
+  </div>
+
+  <script id="app-script">
+    (function () {
+      'use strict';
+
+      /* ==================== БЛОК 1: ДАННЫЕ ==================== */
+
+      const STORAGE_KEY = 'barbershop_kontur_bookings_v1';
+      const PROFILE_KEY = 'barbershop_kontur_profile_v1';
+      const WEEKDAY_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      const MONTH_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      const MONTH_GENITIVE = [
+        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+      ];
+
+      const MASTER_INFO = {
+        'Тимур': { days: [2, 3, 4, 5, 6], schedule: 'Вт – Сб' },
+        'Лена': { days: [0, 1, 4, 5, 6], schedule: 'Чт – Пн' }
+      };
+
+      const SERVICE_INFO = {
+        'Стрижка': { duration: 45, price: 1500, discountOnTuesday: true },
+        'Борода': { duration: 30, price: 900, discountOnTuesday: true },
+        'Стрижка и борода': { duration: 75, price: 2200, discountOnTuesday: true },
+        'Детская стрижка': { duration: 30, price: 1000, discountOnTuesday: false }
+      };
+
+      const RULES = {
+        openMin: 10 * 60,
+        breakStartMin: 14 * 60,
+        breakEndMin: 15 * 60,
+        closeMin: 20 * 60,
+        stepMin: 15,
+        cleanupMin: 10,
+        bookMinLeadMs: 2 * 60 * 60 * 1000,
+        cancelMinLeadMs: 3 * 60 * 60 * 1000,
+        maxDaysAhead: 14,
+        maxActivePerPhone: 2,
+        tuesdayWeekday: 2,
+        tuesdayMultiplier: 0.9
+      };
+
+      let memoryBookings = [];
+      let bookingCounter = 0;
+
+      // Проверяет наличие собственного ключа в справочнике без прототипных коллизий.
+      function hasOwnKey(obj, key) {
+        return typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key);
+      }
+
+      // Возвращает копию списка имён мастеров.
+      function getMastersList() {
+        return Object.keys(MASTER_INFO);
+      }
+
+      // Возвращает копию списка названий услуг.
+      function getServicesList() {
+        return Object.keys(SERVICE_INFO);
+      }
+
+      // Разбирает строку даты формата "YYYY-MM-DD" в локальную дату и день недели.
+      function parseDateString(dateStr) {
+        if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          return null;
+        }
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const date = new Date(y, m - 1, d);
+        if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) {
+          return null;
+        }
+        return { y, m, d, date, weekday: date.getDay() };
+      }
+
+      // Форматирует объект Date в строку "YYYY-MM-DD" по локальному времени.
+      function formatDateString(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      // Переводит время "HH:MM" в количество минут от начала суток.
+      function parseTimeString(timeStr) {
+        if (typeof timeStr !== 'string' || !/^\d{2}:\d{2}$/.test(timeStr)) {
+          return null;
+        }
+        const [hh, mm] = timeStr.split(':').map(Number);
+        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+          return null;
+        }
+        return hh * 60 + mm;
+      }
+
+      // Форматирует минуты от начала суток в строку вида "10:15".
+      function formatMinutesToTime(totalMin) {
+        const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+        const mm = String(totalMin % 60).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      // Вычисляет локальный timestamp (мс) для заданной даты и минуты суток.
+      function getDateTimeMs(dateStr, totalMin) {
+        const parsed = parseDateString(dateStr);
+        if (!parsed || typeof totalMin !== 'number') {
+          return null;
+        }
+        return new Date(parsed.y, parsed.m - 1, parsed.d, Math.floor(totalMin / 60), totalMin % 60, 0, 0).getTime();
+      }
+
+      // Нормализует телефон к единому цифровому виду (приводя 11-значный номер с 8 к 7).
+      function normalizePhoneNumber(rawPhone) {
+        if (typeof rawPhone !== 'string') {
+          return '';
+        }
+        const digits = rawPhone.replace(/\D/g, '');
+        if (digits.length < 6 || digits.length > 16) {
+          return '';
+        }
+        return (digits.length === 11 && digits[0] === '8') ? '7' + digits.slice(1) : digits;
+      }
+
+      // Рассчитывает цену услуги с учётом вторничной скидки 10% (кроме детской стрижки).
+      function calculatePrice(service, dateStr) {
+        if (!hasOwnKey(SERVICE_INFO, service)) {
+          return NaN;
+        }
+        const info = SERVICE_INFO[service];
+        if (dateStr === undefined) {
+          return info.price;
+        }
+        const parsed = parseDateString(dateStr);
+        if (!parsed) {
+          return NaN;
+        }
+        const hasDiscount = parsed.weekday === RULES.tuesdayWeekday && info.discountOnTuesday;
+        return hasDiscount ? Math.round(info.price * RULES.tuesdayMultiplier) : info.price;
+      }
+
+      // Читает массив записей из localStorage с резервным хранением в памяти.
+      function readStoredBookings() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return memoryBookings.slice();
+          }
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            memoryBookings = parsed.filter(function (x) { return Boolean(x && typeof x === 'object'); });
+            return memoryBookings.slice();
+          }
+        } catch (_err) {
+          return memoryBookings.slice();
+        }
+        return memoryBookings.slice();
+      }
+
+      // Сохраняет массив записей в память и localStorage.
+      function writeStoredBookings(bookings) {
+        memoryBookings = bookings.slice();
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryBookings));
+        } catch (_err) {
+          // Игнорируем ошибку доступа к localStorage в приватном режиме
+        }
+      }
+
+      // Загружает сохранённые имя и телефон клиента для быстрого повторного ввода.
+      function readClientProfile() {
+        try {
+          const raw = window.localStorage.getItem(PROFILE_KEY);
+          const data = raw ? JSON.parse(raw) : null;
+          if (data && typeof data === 'object') {
+            return {
+              name: typeof data.name === 'string' ? data.name : '',
+              phone: typeof data.phone === 'string' ? data.phone : ''
+            };
+          }
+        } catch (_err) {
+          return { name: '', phone: '' };
+        }
+        return { name: '', phone: '' };
+      }
+
+      // Сохраняет имя и телефон клиента в localStorage после успешной записи.
+      function writeClientProfile(name, phone) {
+        try {
+          window.localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, phone }));
+        } catch (_err) {
+          // Игнорируем ошибку записи профиля
+        }
+      }
+
+      /* ==================== БЛОК 2: РАСПИСАНИЕ ==================== */
+
+      // Проверяет, работает ли выбранный мастер в указанную дату.
+      function isMasterWorkingOnDate(master, dateStr) {
+        const parsed = parseDateString(dateStr);
+        if (!hasOwnKey(MASTER_INFO, master) || !parsed) {
+          return false;
+        }
+        return MASTER_INFO[master].days.includes(parsed.weekday);
+      }
+
+      // Проверяет шаг 15 минут и полное окончание услуги до перерыва или закрытия.
+      function fitsScheduleBounds(startMin, duration) {
+        if (startMin % RULES.stepMin !== 0) {
+          return false;
+        }
+        const endMin = startMin + duration;
+        const fitsMorning = startMin >= RULES.openMin && endMin <= RULES.breakStartMin;
+        const fitsEvening = startMin >= RULES.breakEndMin && endMin <= RULES.closeMin;
+        return fitsMorning || fitsEvening;
+      }
+
+      // Проверяет окно записи: не позже чем за 2 часа до начала и не дальше 14 дней вперёд.
+      function checkAdvanceWindow(dateStr, slotMs, nowMs) {
+        const parsed = parseDateString(dateStr);
+        if (!parsed || slotMs === null) {
+          return { ok: false, error: 'Некорректная дата или время' };
+        }
+        if (slotMs - nowMs < RULES.bookMinLeadMs) {
+          return { ok: false, error: 'Записаться можно не позже чем за 2 часа до начала' };
+        }
+        const now = new Date(nowMs);
+        const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        const targetUtc = Date.UTC(parsed.y, parsed.m - 1, parsed.d);
+        const diffDays = Math.round((targetUtc - todayUtc) / 86400000);
+        if (diffDays < 0 || diffDays > RULES.maxDaysAhead) {
+          return { ok: false, error: 'Записаться можно не дальше чем на 14 дней вперёд' };
+        }
+        return { ok: true };
+      }
+
+      // Проверяет пересечение визита с другими записями мастера с учётом 10 минут на уборку.
+      function hasCleanupOverlap(master, dateStr, startMin, duration, bookings) {
+        const candidateBusyEnd = startMin + duration + RULES.cleanupMin;
+        for (let i = 0; i < bookings.length; i += 1) {
+          const item = bookings[i];
+          if (!item || typeof item !== 'object' || item.cancelled || item.master !== master || item.date !== dateStr) {
+            continue;
+          }
+          const bookedStart = parseTimeString(item.time);
+          const bookedDuration = hasOwnKey(SERVICE_INFO, item.service) ? SERVICE_INFO[item.service].duration : 0;
+          if (bookedStart === null || bookedDuration <= 0) {
+            continue;
+          }
+          const bookedBusyEnd = bookedStart + bookedDuration + RULES.cleanupMin;
+          if (startMin < bookedBusyEnd && bookedStart < candidateBusyEnd) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // Комплексно проверяет доступность конкретного слота по всем правилам расписания.
+      function checkSlotAvailability(master, service, dateStr, startMin, bookings, nowMs) {
+        if (!isMasterWorkingOnDate(master, dateStr)) {
+          return { ok: false, error: `${master} не работает в выбранный день` };
+        }
+        const duration = SERVICE_INFO[service].duration;
+        if (!fitsScheduleBounds(startMin, duration)) {
+          return { ok: false, error: 'Услуга должна начинаться с шагом 15 минут и заканчиваться до перерыва (14:00) или закрытия (20:00)' };
+        }
+        const slotMs = getDateTimeMs(dateStr, startMin);
+        const windowCheck = checkAdvanceWindow(dateStr, slotMs, nowMs);
+        if (!windowCheck.ok) {
+          return windowCheck;
+        }
+        if (hasCleanupOverlap(master, dateStr, startMin, duration, bookings)) {
+          return { ok: false, error: 'Это время занято (мастеру также требуется 10 минут на уборку)' };
+        }
+        return { ok: true };
+      }
+
+      // Возвращает массив свободных времён ["10:00", ...] для мастера, услуги и даты.
+      function getAvailableSlots(master, service, dateStr) {
+        if (!hasOwnKey(MASTER_INFO, master) || !hasOwnKey(SERVICE_INFO, service) || !parseDateString(dateStr)) {
+          return [];
+        }
+        const nowMs = Date.now();
+        const bookings = readStoredBookings();
+        const available = [];
+        for (let min = RULES.openMin; min < RULES.closeMin; min += RULES.stepMin) {
+          if (checkSlotAvailability(master, service, dateStr, min, bookings, nowMs).ok) {
+            available.push(formatMinutesToTime(min));
+          }
+        }
+        return available;
+      }
+
+      /* ==================== БЛОК 3: ЗАПИСЬ ==================== */
+
+      // Определяет, является ли запись действующей (не отменена и ещё не завершилась).
+      function isBookingActiveAt(booking, nowMs) {
+        if (!booking || typeof booking !== 'object' || booking.cancelled) {
+          return false;
+        }
+        if (!hasOwnKey(SERVICE_INFO, booking.service) || !hasOwnKey(MASTER_INFO, booking.master)) {
+          return false;
+        }
+        const startMin = parseTimeString(booking.time);
+        const startMs = getDateTimeMs(booking.date, startMin);
+        if (startMs === null) {
+          return false;
+        }
+        return startMs + SERVICE_INFO[booking.service].duration * 60000 > nowMs;
+      }
+
+      // Возвращает отсортированный по дате и времени список действующих записей на момент nowMs.
+      function getActiveBookingsAt(nowMs) {
+        return readStoredBookings()
+          .filter(function (item) { return isBookingActiveAt(item, nowMs); })
+          .sort(function (a, b) {
+            return a.date !== b.date ? a.date.localeCompare(b.date) : a.time.localeCompare(b.time);
+          });
+      }
+
+      // Возвращает массив копий действующих записей для внешнего API и интерфейса.
+      function listActiveBookings() {
+        return getActiveBookingsAt(Date.now()).map(function (item) {
+          return Object.assign({}, item);
+        });
+      }
+
+      // Проверяет корректность входных полей заявки на запись.
+      function validateBookingFields(payload) {
+        if (!payload || typeof payload !== 'object') {
+          return { ok: false, error: 'Некорректные данные записи' };
+        }
+        if (!hasOwnKey(MASTER_INFO, payload.master) || !hasOwnKey(SERVICE_INFO, payload.service)) {
+          return { ok: false, error: 'Выберите существующего мастера и услугу' };
+        }
+        const startMin = parseTimeString(payload.time);
+        if (!parseDateString(payload.date) || startMin === null) {
+          return { ok: false, error: 'Укажите корректные дату (ГГГГ-ММ-ДД) и время (ЧЧ:ММ)' };
+        }
+        const cleanName = typeof payload.name === 'string' ? payload.name.trim() : '';
+        if (!cleanName || cleanName.length > 300) {
+          return { ok: false, error: 'Введите ваше имя' };
+        }
+        const cleanPhone = typeof payload.phone === 'string' ? payload.phone.trim() : '';
+        const normPhone = normalizePhoneNumber(cleanPhone);
+        if (!normPhone) {
+          return { ok: false, error: 'Введите корректный номер телефона' };
+        }
+        return { ok: true, startMin, cleanName, cleanPhone, normPhone };
+      }
+
+      // Подсчитывает количество действующих записей на нормализованный номер телефона.
+      function countActiveForPhone(normPhone, activeBookings) {
+        let count = 0;
+        for (let i = 0; i < activeBookings.length; i += 1) {
+          if (normalizePhoneNumber(activeBookings[i].phone) === normPhone) {
+            count += 1;
+          }
+        }
+        return count;
+      }
+
+      // Генерирует уникальный идентификатор новой записи.
+      function createBookingId() {
+        bookingCounter += 1;
+        return 'bk_' + Date.now().toString(36) + '_' + bookingCounter.toString(36) + Math.random().toString(36).slice(2, 6);
+      }
+
+      // Собирает объект новой записи для сохранения в хранилище.
+      function buildBookingRecord(payload, check, nowMs) {
+        return {
+          id: createBookingId(),
+          master: payload.master,
+          service: payload.service,
+          date: payload.date,
+          time: formatMinutesToTime(check.startMin),
+          duration: SERVICE_INFO[payload.service].duration,
+          price: calculatePrice(payload.service, payload.date),
+          name: check.cleanName,
+          phone: check.cleanPhone,
+          createdAt: new Date(nowMs).toISOString()
+        };
+      }
+
+      // Создаёт новую запись с проверкой всех правил и сохраняет её в хранилище.
+      function createBooking(payload) {
+        const check = validateBookingFields(payload);
+        if (!check.ok) {
+          return { ok: false, error: check.error };
+        }
+        const nowMs = Date.now();
+        const stored = readStoredBookings();
+        const active = stored.filter(function (item) { return isBookingActiveAt(item, nowMs); });
+        if (countActiveForPhone(check.normPhone, active) >= RULES.maxActivePerPhone) {
+          return { ok: false, error: 'На один номер телефона не больше двух действующих записей' };
+        }
+        const slotStatus = checkSlotAvailability(payload.master, payload.service, payload.date, check.startMin, stored, nowMs);
+        if (!slotStatus.ok) {
+          return slotStatus;
+        }
+        const record = buildBookingRecord(payload, check, nowMs);
+        writeStoredBookings(active.concat([record]));
+        notifyStateChanged();
+        return { ok: true, id: record.id };
+      }
+
+      /* ==================== БЛОК 4: ОТМЕНА ==================== */
+
+      // Проверяет, остаётся ли до начала записи не менее 3 часов для отмены.
+      function isCancelAllowedAt(booking, nowMs) {
+        const startMin = parseTimeString(booking.time);
+        const startMs = getDateTimeMs(booking.date, startMin);
+        return startMs !== null && (startMs - nowMs >= RULES.cancelMinLeadMs);
+      }
+
+      // Отменяет действующую запись по её идентификатору при соблюдении правила 3 часов.
+      function cancelBooking(id) {
+        if (typeof id !== 'string' || !id.trim()) {
+          return { ok: false, error: 'Запись не найдена' };
+        }
+        const nowMs = Date.now();
+        const stored = readStoredBookings();
+        const target = stored.find(function (item) {
+          return item && item.id === id && isBookingActiveAt(item, nowMs);
+        });
+        if (!target) {
+          return { ok: false, error: 'Запись не найдена' };
+        }
+        if (!isCancelAllowedAt(target, nowMs)) {
+          return { ok: false, error: 'Отменить запись можно не позже чем за 3 часа до начала' };
+        }
+        const remaining = stored.filter(function (item) { return item && item.id !== id; });
+        writeStoredBookings(remaining);
+        notifyStateChanged();
+        return { ok: true };
+      }
+
+      /* ==================== БЛОК 5: ЭКРАН ==================== */
+
+      window.salon = {
+        get masters() { return getMastersList(); },
+        get services() { return getServicesList(); },
+        slots: getAvailableSlots,
+        price: calculatePrice,
+        book: createBooking,
+        cancel: cancelBooking,
+        list: listActiveBookings
+      };
+
+      const uiState = {
+        master: 'Тимур',
+        service: 'Стрижка',
+        date: '',
+        time: '',
+        confirmingCancelId: '',
+        cancelErrorById: {},
+        isReady: false
+      };
+
+      // Экранирует спецсимволы HTML для безопасного вывода пользовательских строк.
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Форматирует число рублей в читаемую строку вида "1 500 ₽".
+      function formatPriceRub(amount) {
+        return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0') + '\u00A0₽';
+      }
+
+      // Форматирует дату "YYYY-MM-DD" в человекочитаемый вид "Вт, 29 декабря".
+      function formatHumanDate(dateStr) {
+        const parsed = parseDateString(dateStr);
+        if (!parsed) {
+          return dateStr;
+        }
+        return `${WEEKDAY_SHORT[parsed.weekday]}, ${parsed.d} ${MONTH_GENITIVE[parsed.m - 1]}`;
+      }
+
+      // Строит массив доступных дат календаря (сегодня + 14 дней вперёд).
+      function buildDateWindow(nowMs) {
+        const base = new Date(nowMs);
+        const dates = [];
+        for (let offset = 0; offset <= RULES.maxDaysAhead; offset += 1) {
+          const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+          dates.push(formatDateString(dt));
+        }
+        return dates;
+      }
+
+      // Находит ближайшую дату со свободными слотами для выбранных мастера и услуги.
+      function findNearestAvailableDate(master, service) {
+        const dates = buildDateWindow(Date.now());
+        for (let i = 0; i < dates.length; i += 1) {
+          if (window.salon.slots(master, service, dates[i]).length > 0) {
+            return dates[i];
+          }
+        }
+        return null;
+      }
+
+      // Обновляет состояние и текст информационного баннера по его идентификатору.
+      function updateBannerBox(elementId, baseClass, variantClass, message) {
+        const box = document.getElementById(elementId);
+        if (!message) {
+          box.hidden = true;
+          box.textContent = '';
+          return;
+        }
+        box.className = baseClass + ' ' + variantClass;
+        box.textContent = message;
+        box.hidden = false;
+      }
+
+      // Показывает или скрывает верхнее уведомление о результате действия.
+      function showGlobalNotice(message, type) {
+        updateBannerBox('global-notice', 'notice', type === 'error' ? 'notice-error' : 'notice-success', message);
+      }
+
+      // Показывает или скрывает сообщение об ошибке прямо внутри формы записи.
+      function showFormFeedback(message, type) {
+        updateBannerBox('form-feedback', 'form-feedback', type === 'success' ? 'feedback-success' : 'feedback-error', message);
+      }
+
+      // Отрисовывает карточки выбора мастера (Шаг 1).
+      function renderMastersSection() {
+        const container = document.getElementById('masters-container');
+        const html = window.salon.masters.map(function (name) {
+          const selected = uiState.master === name;
+          const schedule = MASTER_INFO[name].schedule;
+          return `<button type="button" class="choice-btn master-card${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-action="select-master" data-value="${escapeHtml(name)}">
+            <span class="master-avatar" aria-hidden="true">${escapeHtml(name.slice(0, 1))}</span>
+            <span class="master-meta">
+              <span class="master-name">${escapeHtml(name)}</span>
+              <span class="master-days">${escapeHtml(schedule)}</span>
+            </span>
+          </button>`;
+        }).join('');
+        container.innerHTML = html;
+      }
+
+      // Отрисовывает список услуг с длительностью и ценой на выбранный день (Шаг 2).
+      function renderServicesSection() {
+        const container = document.getElementById('services-container');
+        const html = window.salon.services.map(function (service) {
+          const selected = uiState.service === service;
+          const basePrice = SERVICE_INFO[service].price;
+          const actualPrice = window.salon.price(service, uiState.date);
+          const hasDiscount = actualPrice < basePrice;
+          return `<button type="button" class="choice-btn service-card${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-action="select-service" data-value="${escapeHtml(service)}">
+            <span class="service-main">
+              <span class="service-name">${escapeHtml(service)}</span>
+              <span class="service-duration">${SERVICE_INFO[service].duration}\u00A0минут</span>
+            </span>
+            <span class="service-price-wrap">
+              ${hasDiscount ? `<span class="discount-tag">−10% Вт</span><span class="service-old-price">${formatPriceRub(basePrice)}</span>` : ''}
+              <span class="service-price">${formatPriceRub(actualPrice)}</span>
+            </span>
+          </button>`;
+        }).join('');
+        container.innerHTML = html;
+      }
+
+      // Формирует подпись статуса под числом в кнопке даты.
+      function getDateStatusLabel(parsedDate, isWorkDay, slotsCount) {
+        if (!isWorkDay) {
+          return '<span class="date-note">Вых.</span>';
+        }
+        if (slotsCount === 0) {
+          return '<span class="date-note">Нет мест</span>';
+        }
+        if (parsedDate.weekday === RULES.tuesdayWeekday) {
+          return '<span class="date-note date-note-discount">−10%</span>';
+        }
+        return `<span class="date-note">${slotsCount}\u00A0мест</span>`;
+      }
+
+      // Отрисовывает сетку выбора дня на 14 дней вперёд (Шаг 3).
+      function renderDatesSection() {
+        const container = document.getElementById('dates-container');
+        const dates = buildDateWindow(Date.now());
+        const html = dates.map(function (dateStr, index) {
+          const parsed = parseDateString(dateStr);
+          const selected = uiState.date === dateStr;
+          const workDay = isMasterWorkingOnDate(uiState.master, dateStr);
+          const slotsCount = workDay ? window.salon.slots(uiState.master, uiState.service, dateStr).length : 0;
+          const muted = !workDay || slotsCount === 0;
+          const topLabel = index === 0 ? 'Сег' : WEEKDAY_SHORT[parsed.weekday];
+          return `<button type="button" class="choice-btn date-btn${selected ? ' is-selected' : ''}${muted ? ' is-muted' : ''}" role="radio" aria-checked="${selected}" data-action="select-date" data-value="${dateStr}">
+            <span class="date-weekday">${topLabel}</span>
+            <span class="date-day">${parsed.d}\u00A0${MONTH_SHORT[parsed.m - 1]}</span>
+            ${getDateStatusLabel(parsed, workDay, slotsCount)}
+          </button>`;
+        }).join('');
+        container.innerHTML = html;
+      }
+
+      // Формирует HTML-блок группы слотов (до перерыва или после перерыва).
+      function buildSlotGroupHtml(label, slots) {
+        if (slots.length === 0) {
+          return '';
+        }
+        const buttons = slots.map(function (timeStr) {
+          const selected = uiState.time === timeStr;
+          return `<button type="button" class="choice-btn slot-btn${selected ? ' is-selected' : ''}" data-action="select-time" data-value="${timeStr}" aria-pressed="${selected}">${timeStr}</button>`;
+        }).join('');
+        return `<div class="slot-group">
+          <p class="slot-group-label">${escapeHtml(label)}</p>
+          <div class="slots-grid">${buttons}</div>
+        </div>`;
+      }
+
+      // Формирует понятное пустое состояние, если на выбранную дату нет свободного времени.
+      function buildEmptySlotsHtml() {
+        const workDay = isMasterWorkingOnDate(uiState.master, uiState.date);
+        const nearest = findNearestAvailableDate(uiState.master, uiState.service);
+        const title = workDay
+          ? 'На этот день свободного времени не осталось'
+          : `${uiState.master} не работает в этот день`;
+        const hint = workDay
+          ? 'Запись закрывается за 2 часа до начала, либо все окна уже заняты.'
+          : `График мастера ${uiState.master}: ${MASTER_INFO[uiState.master].schedule}.`;
+        const jumpBtn = nearest
+          ? `<button type="button" class="btn-secondary" data-action="select-date" data-value="${nearest}">Ближайший свободный день: ${escapeHtml(formatHumanDate(nearest))}</button>`
+          : '';
+        return `<div class="empty-box">
+          <p class="empty-title">${escapeHtml(title)}</p>
+          <p class="empty-text">${escapeHtml(hint)}</p>
+          ${jumpBtn}
+        </div>`;
+      }
+
+      // Отрисовывает доступные слоты времени или пустое состояние (Шаг 4).
+      function renderSlotsSection() {
+        const container = document.getElementById('slots-container');
+        const slots = window.salon.slots(uiState.master, uiState.service, uiState.date);
+        if (uiState.time && !slots.includes(uiState.time)) {
+          uiState.time = '';
+        }
+        if (slots.length === 0) {
+          container.innerHTML = buildEmptySlotsHtml();
+          return;
+        }
+        const morning = slots.filter(function (t) { return parseTimeString(t) < RULES.breakStartMin; });
+        const evening = slots.filter(function (t) { return parseTimeString(t) >= RULES.breakEndMin; });
+        container.innerHTML = `<div class="slots-groups">
+          ${buildSlotGroupHtml('До перерыва (10:00–14:00)', morning)}
+          ${buildSlotGroupHtml('После перерыва (15:00–20:00)', evening)}
+        </div>`;
+      }
+
+      // Отрисовывает итоговую сводку выбранного визита и состояние кнопки записи (Шаг 5).
+      function renderSummarySection() {
+        const box = document.getElementById('booking-summary');
+        const submitBtn = document.getElementById('submit-booking-btn');
+        const duration = SERVICE_INFO[uiState.service].duration;
+        const price = window.salon.price(uiState.service, uiState.date);
+        const isDiscount = price < SERVICE_INFO[uiState.service].price;
+        const endTime = uiState.time ? formatMinutesToTime(parseTimeString(uiState.time) + duration) : '';
+        const timeText = uiState.time ? `${uiState.time}–${endTime} (${duration}\u00A0мин)` : 'Не выбрано';
+        box.innerHTML = `
+          <div class="summary-row"><span class="summary-label">Мастер</span><span class="summary-value">${escapeHtml(uiState.master)}</span></div>
+          <div class="summary-row"><span class="summary-label">Услуга</span><span class="summary-value">${escapeHtml(uiState.service)}</span></div>
+          <div class="summary-row"><span class="summary-label">Дата</span><span class="summary-value">${escapeHtml(formatHumanDate(uiState.date))}</span></div>
+          <div class="summary-row"><span class="summary-label">Время</span><span class="summary-value">${escapeHtml(timeText)}</span></div>
+          <div class="summary-row summary-total"><span class="summary-label">К оплате${isDiscount ? ' (скидка Вт −10%)' : ''}</span><span class="summary-value">${formatPriceRub(price)}</span></div>
+        `;
+        submitBtn.disabled = !uiState.time;
+        submitBtn.textContent = uiState.time ? `Записаться · ${formatPriceRub(price)}` : 'Выберите свободное время выше';
+      }
+
+      // Формирует блок кнопок отмены или предупреждения о 3-часовом ограничении для карточки записи.
+      function buildBookingActionsHtml(booking, nowMs) {
+        const id = escapeHtml(booking.id);
+        const err = uiState.cancelErrorById[booking.id];
+        const errHtml = err ? `<p class="booking-inline-error">${escapeHtml(err)}</p>` : '';
+        if (!isCancelAllowedAt(booking, nowMs)) {
+          return `${errHtml}<div class="booking-actions"><span class="cancel-locked-note">До начала менее 3 ч — отмена уже закрыта</span></div>`;
+        }
+        if (uiState.confirmingCancelId === booking.id) {
+          return `${errHtml}<div class="booking-actions"><div class="confirm-cancel-group">
+            <button type="button" class="btn-danger btn-danger-solid" data-booking-action="confirm-cancel" data-id="${id}">Да, отменить запись</button>
+            <button type="button" class="btn-secondary" data-booking-action="abort-cancel" data-id="${id}">Оставить</button>
+          </div></div>`;
+        }
+        return `${errHtml}<div class="booking-actions">
+          <span class="cancel-locked-note">Отмена доступна за 3 ч до визита</span>
+          <button type="button" class="btn-danger" data-booking-action="ask-cancel" data-id="${id}">Отменить запись</button>
+        </div>`;
+      }
+
+      // Формирует HTML одной карточки действующей записи с защитой от сверхдлинных имён.
+      function buildBookingCardHtml(booking, nowMs) {
+        const duration = hasOwnKey(SERVICE_INFO, booking.service) ? SERVICE_INFO[booking.service].duration : booking.duration || 30;
+        const startMin = parseTimeString(booking.time);
+        const endStr = startMin !== null ? formatMinutesToTime(startMin + duration) : '';
+        const priceVal = typeof booking.price === 'number' ? booking.price : window.salon.price(booking.service, booking.date);
+        return `<article class="booking-item" data-booking-id="${escapeHtml(booking.id)}">
+          <div class="booking-top">
+            <h3 class="booking-service">${escapeHtml(booking.service)}</h3>
+            <span class="booking-price">${formatPriceRub(priceVal)}</span>
+          </div>
+          <div class="booking-details">
+            <span class="booking-detail-strong">${escapeHtml(formatHumanDate(booking.date))} · ${escapeHtml(booking.time)}${endStr ? '–' + escapeHtml(endStr) : ''}</span>
+            <span>Мастер: <strong class="booking-detail-strong">${escapeHtml(booking.master)}</strong></span>
+            <span class="booking-client" title="${escapeHtml(booking.name)} (${escapeHtml(booking.phone)})">Клиент: ${escapeHtml(booking.name)} · ${escapeHtml(booking.phone)}</span>
+          </div>
+          ${buildBookingActionsHtml(booking, nowMs)}
+        </article>`;
+      }
+
+      // Отрисовывает раздел «Мои записи» и счётчики активных визитов.
+      function renderBookingsSection() {
+        const list = window.salon.list();
+        const nowMs = Date.now();
+        document.getElementById('header-bookings-count').textContent = String(list.length);
+        document.getElementById('section-bookings-count').textContent = String(list.length);
+        const container = document.getElementById('bookings-list');
+        if (list.length === 0) {
+          container.innerHTML = `<div class="empty-box">
+            <p class="empty-title">У вас пока нет действующих записей</p>
+            <p class="empty-text">Выберите мастера, услугу, день и свободное время выше — запись займёт меньше минуты.</p>
+          </div>`;
+          return;
+        }
+        container.innerHTML = list.map(function (b) { return buildBookingCardHtml(b, nowMs); }).join('');
+      }
+
+      // Полностью синхронизирует все части экрана с текущим состоянием.
+      function renderAll() {
+        renderMastersSection();
+        renderServicesSection();
+        renderDatesSection();
+        renderSlotsSection();
+        renderSummarySection();
+        renderBookingsSection();
+      }
+
+      // Вызывается при любом изменении хранилища записей (из интерфейса или через window.salon).
+      function notifyStateChanged() {
+        if (uiState.isReady) {
+          renderAll();
+        }
+      }
+
+      // Обрабатывает клики по карточкам мастеров, услуг, дней и слотов времени.
+      function handleSelectionClick(event) {
+        const btn = event.target.closest('[data-action]');
+        if (!btn) {
+          return;
+        }
+        const action = btn.getAttribute('data-action');
+        const value = btn.getAttribute('data-value') || '';
+        showFormFeedback('', '');
+        if (action === 'select-master') {
+          uiState.master = value;
+        } else if (action === 'select-service') {
+          uiState.service = value;
+        } else if (action === 'select-date') {
+          uiState.date = value;
+        } else if (action === 'select-time') {
+          uiState.time = value;
+        }
+        renderAll();
+      }
+
+      // Подсвечивает поле с ошибкой и переводит на него фокус.
+      function highlightInvalidField(inputId, message) {
+        const input = document.getElementById(inputId);
+        input.classList.add('is-invalid');
+        input.focus();
+        showFormFeedback(message, 'error');
+      }
+
+      // Снимает подсветку ошибки при вводе текста в поля формы.
+      function handleFormInput(event) {
+        event.target.classList.remove('is-invalid');
+        showFormFeedback('', '');
+      }
+
+      // Обрабатывает отправку формы записи клиента.
+      function handleBookingSubmit(event) {
+        event.preventDefault();
+        showGlobalNotice('', '');
+        const nameInput = document.getElementById('client-name');
+        const phoneInput = document.getElementById('client-phone');
+        nameInput.classList.remove('is-invalid');
+        phoneInput.classList.remove('is-invalid');
+        if (!uiState.time) {
+          showFormFeedback('Пожалуйста, выберите свободное время в шаге 4', 'error');
+          return;
+        }
+        if (!nameInput.value.trim()) {
+          highlightInvalidField('client-name', 'Пожалуйста, введите ваше имя');
+          return;
+        }
+        if (!normalizePhoneNumber(phoneInput.value)) {
+          highlightInvalidField('client-phone', 'Введите корректный номер телефона (например, +7 999 123-45-67)');
+          return;
+        }
+        submitBookingRequest(nameInput.value.trim(), phoneInput.value.trim());
+      }
+
+      // Вызывает window.salon.book и отображает результат оформления записи.
+      function submitBookingRequest(name, phone) {
+        const selectedTime = uiState.time;
+        const result = window.salon.book({
+          master: uiState.master,
+          service: uiState.service,
+          date: uiState.date,
+          time: selectedTime,
+          name: name,
+          phone: phone
+        });
+        if (!result.ok) {
+          showFormFeedback(result.error, 'error');
+          renderAll();
+          return;
+        }
+        writeClientProfile(name, phone);
+        uiState.time = '';
+        showFormFeedback('', '');
+        showGlobalNotice(`Готово! Вы записаны: ${uiState.service}, мастер ${uiState.master}, ${formatHumanDate(uiState.date)} в ${selectedTime}.`, 'success');
+        renderAll();
+        document.getElementById('bookings-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      // Обрабатывает двухшаговую отмену записи в разделе «Мои записи».
+      function handleBookingsClick(event) {
+        const btn = event.target.closest('[data-booking-action]');
+        if (!btn) {
+          return;
+        }
+        const action = btn.getAttribute('data-booking-action');
+        const id = btn.getAttribute('data-id') || '';
+        delete uiState.cancelErrorById[id];
+        if (action === 'ask-cancel') {
+          uiState.confirmingCancelId = id;
+          renderBookingsSection();
+        } else if (action === 'abort-cancel') {
+          uiState.confirmingCancelId = '';
+          renderBookingsSection();
+        } else if (action === 'confirm-cancel') {
+          executeBookingCancel(id);
+        }
+      }
+
+      // Выполняет отмену через window.salon.cancel и показывает статус операции.
+      function executeBookingCancel(id) {
+        uiState.confirmingCancelId = '';
+        const res = window.salon.cancel(id);
+        if (!res.ok) {
+          uiState.cancelErrorById[id] = res.error;
+          renderBookingsSection();
+          return;
+        }
+        showGlobalNotice('Запись успешно отменена.', 'success');
+        renderAll();
+      }
+
+      // Инициализирует начальное состояние экрана, профиль клиента и обработчики событий.
+      function initApp() {
+        const today = formatDateString(new Date());
+        const nearest = findNearestAvailableDate(uiState.master, uiState.service);
+        uiState.date = nearest || today;
+        const profile = readClientProfile();
+        document.getElementById('client-name').value = profile.name;
+        document.getElementById('client-phone').value = profile.phone;
+        document.querySelector('.main-content').addEventListener('click', handleSelectionClick);
+        document.getElementById('bookings-list').addEventListener('click', handleBookingsClick);
+        document.getElementById('booking-form').addEventListener('submit', handleBookingSubmit);
+        document.getElementById('booking-form').addEventListener('input', handleFormInput);
+        window.addEventListener('storage', renderAll);
+        uiState.isReady = true;
+        renderAll();
+      }
+
+      initApp();
+    })();
+  </script>
+</body>
+</html>

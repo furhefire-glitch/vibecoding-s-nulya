@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E4A41">
+<title>Запись в барбершоп</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#F1F4F3; --card:#fff; --ink:#14211F; --muted:#53635F; --line:#C9D3D0;
+  --green:#0E4A41; --mint:#DCEAE5; --red:#C93425; --sky:#A9CBD9;
+  --bar:104px;
+}
+*{box-sizing:border-box}
+html{scroll-padding-bottom:calc(var(--bar) + 24px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+
+header{background:var(--green);color:#fff}
+header .wrap{padding-top:calc(18px + env(safe-area-inset-top))}
+h1{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.hours{margin-top:6px;color:#CFE1DB;font-size:15px}
+nav{display:flex;gap:24px;margin-top:14px}
+nav button{background:none;border:0;border-bottom:4px solid transparent;padding:10px 0 9px;min-height:46px;color:#CFE1DB;font-weight:600}
+nav button[aria-current=page]{color:#fff;border-color:#fff}
+header :focus-visible{outline-color:#fff}
+.pole{height:10px;background:repeating-linear-gradient(120deg,#fff 0 14px,var(--red) 14px 28px,#fff 28px 42px,var(--sky) 42px 56px)}
+
+main{padding-top:4px;padding-bottom:calc(var(--bar) + 40px)}
+section{padding-top:26px;scroll-margin-top:0}
+h2{font-size:21px;line-height:1.2;font-weight:750;letter-spacing:-.01em;margin-bottom:12px}
+h2 .n{color:var(--red);margin-right:8px;font-variant-numeric:tabular-nums}
+h2:focus{outline:none}
+.hint{color:var(--muted);font-size:15px}
+.hint+.hint{margin-top:6px}
+
+.masters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{background:var(--card);border:1.5px solid var(--line);border-radius:12px;text-align:left}
+.opt[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.opt[aria-pressed=true] .sub,.opt[aria-pressed=true] s{color:#CFE1DB}
+.sub{color:var(--muted);font-size:14px}
+.master{padding:14px}
+.master b{display:block;font-size:20px;line-height:1.25}
+.services{display:grid;gap:8px}
+.service{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;min-height:62px}
+.service b{display:block;font-weight:650}
+.cost{white-space:nowrap;font-weight:700;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+.cost s{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.wd{text-align:center;font-size:13px;color:var(--muted)}
+.day{height:56px;padding:0;text-align:center;border-radius:10px;line-height:1.15}
+.day b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.day small{display:block;font-size:12px;min-height:14px;color:var(--muted)}
+.day small.sale{color:var(--red);font-weight:650}
+.day[aria-pressed=true] small{color:#fff}
+.day:disabled{background:none;border-color:transparent;color:var(--muted);cursor:default}
+.day:disabled b{font-weight:400}
+.days+.hint{margin-top:10px;font-size:14px}
+
+.comb{display:flex;align-items:flex-start;height:44px;padding-top:9px;position:relative;margin-bottom:2px}
+.comb::before{content:"";position:absolute;inset:0 0 auto;height:9px;border-radius:5px 5px 0 0;background:var(--green)}
+.comb i{flex:1;height:7px;margin:0 1.5px;border-radius:0 0 3px 3px;background:var(--green)}
+.comb i.free{height:28px}
+.comb i.gap{background:none}
+.comb i.me{height:35px;background:var(--red)}
+.scale{position:relative;height:20px;font-size:13px;color:var(--muted);margin-bottom:12px}
+.scale span{position:absolute;white-space:nowrap}
+h3{font-size:15px;font-weight:650;margin:14px 0 8px}
+.times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.time{height:48px;padding:0;text-align:center;font-weight:650;border-radius:10px;font-variant-numeric:tabular-nums}
+
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-weight:600;margin-bottom:5px}
+.field input{width:100%;height:52px;border:1.5px solid #7E8F8B;border-radius:10px;background:#fff;padding:0 14px;font-size:17px}
+.field input[aria-invalid=true]{border-color:var(--red)}
+.err{color:var(--red);font-size:15px;margin-top:5px}
+
+.bar{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);padding:10px 0 calc(12px + env(safe-area-inset-bottom));z-index:5}
+.note{color:var(--red);font-weight:600;font-size:15px;padding-bottom:8px}
+.note:empty{display:none}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sum{min-width:0;font-size:14px;line-height:1.3;color:var(--muted)}
+.sum b{display:block;color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.btn{border:0;border-radius:12px;background:var(--green);color:#fff;font-weight:700;min-height:52px;padding:0 20px}
+.bar .btn{flex:none}
+.btn.go{background:var(--red)}
+.btn.plain{background:none;border:1.5px solid var(--line);color:var(--ink);font-weight:600}
+.btn.danger{background:var(--red)}
+
+.ticket{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}
+.ticket .in{padding:16px}
+.when{font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.01em;margin-bottom:6px}
+.ticket .hint{margin-top:10px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acts .btn{flex:1 1 auto}
+#msg{margin-top:20px;font-weight:600}
+#msg:empty{display:none}
+.done .pole{animation:pole 1.6s cubic-bezier(.2,.7,.2,1)}
+@keyframes pole{from{background-position:-259px 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.done .pole{animation:none}}
+@media (max-width:350px){.bar .btn{padding:0 14px}.wrap{padding:0 12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Запись в барбершоп</h1>
+    <p class="hours">С 10:00 до 20:00, перерыв с 14:00 до 15:00</p>
+    <nav aria-label="Разделы">
+      <button type="button" id="tabBook">Записаться</button>
+      <button type="button" id="tabMine">Мои записи</button>
+    </nav>
+  </div>
+  <div class="pole"></div>
+</header>
+
+<main class="wrap">
+  <div id="viewBook">
+    <section id="s1"><h2><span class="n">1</span>Мастер</h2><div class="masters" id="masters"></div></section>
+    <section id="s2"><h2><span class="n">2</span>Услуга</h2><div class="services" id="services"></div></section>
+    <section id="s3"><h2><span class="n">3</span>День</h2><div id="days"></div></section>
+    <section id="s4"><h2><span class="n">4</span>Время</h2><div id="times"></div></section>
+    <section id="s5"><h2><span class="n">5</span>Как вас записать</h2>
+      <form id="form" novalidate>
+        <label class="field"><span>Имя</span>
+          <input id="name" name="name" autocomplete="given-name" maxlength="60" enterkeyhint="next" aria-describedby="nameErr"></label>
+        <p class="err" id="nameErr" hidden></p>
+        <label class="field"><span>Телефон</span>
+          <input id="phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="+7 900 000-00-00" enterkeyhint="done" aria-describedby="phoneErr"></label>
+        <p class="err" id="phoneErr" hidden></p>
+        <button type="submit" hidden></button>
+      </form>
+      <p class="hint" id="cancelHint"></p>
+    </section>
+  </div>
+
+  <div id="viewDone" class="done" hidden></div>
+
+  <div id="viewMine" hidden>
+    <p id="msg" role="status"></p>
+    <section><h2 id="mineTitle" tabindex="-1">Мои записи</h2><div id="mine"></div></section>
+  </div>
+</main>
+
+<div class="bar" id="bar">
+  <div class="wrap">
+    <div class="note" id="note" role="status"></div>
+    <div class="row"><div class="sum" id="sum"></div><button type="button" class="btn" id="next"></button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Правила салона ---------- */
+var MASTERS = {                      // дни недели: 0 — воскресенье
+  'Тимур': {days:[2,3,4,5,6], label:'вторник – суббота'},
+  'Лена':  {days:[4,5,6,0,1], label:'четверг – понедельник'}
+};
+var SERVICES = {
+  'Стрижка':          {min:45, price:1500, sale:true},
+  'Борода':           {min:30, price:900,  sale:true},
+  'Стрижка и борода': {min:75, price:2200, sale:true},
+  'Детская стрижка':  {min:30, price:1000, sale:false}
+};
+var OPEN=600, BREAK_FROM=840, BREAK_TO=900, CLOSE=1200, STEP=15, CLEAN=10;
+var DAYS_AHEAD=14, MAX_PER_PHONE=2, SALE_DAY=2, SALE_PERCENT=10;
+var HOUR=3600000, BOOK_BEFORE=2*HOUR, CANCEL_BEFORE=3*HOUR;
+var KEY='salon.bookings', KEY_ME='salon.contact';
+
+/* ---------- Дата и время ---------- */
+function pad(n){return (n<10?'0':'')+n}
+function hm(m){return pad(Math.floor(m/60))+':'+pad(m%60)}
+function toMin(t){return +t.slice(0,2)*60 + +t.slice(3)}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parseDate(s){
+  var m = typeof s==='string' && /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
+  if(!m) return null;
+  var d = new Date(+m[1], m[2]-1, +m[3]);
+  return iso(d)===s ? d : null;
+}
+function startOf(date,min){var d=parseDate(date);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,min).getTime()}
+function plusDays(n){var d=new Date();return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))}
+function has(o,k){return typeof k==='string' && Object.prototype.hasOwnProperty.call(o,k)}
+
+/* ---------- Хранилище ---------- */
+function load(){
+  try{
+    var a = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(a) ? a.filter(function(b){
+      return b && has(MASTERS,b.master) && has(SERVICES,b.service) && parseDate(b.date) && /^\d\d:\d\d$/.test(b.time);
+    }) : [];
+  }catch(e){return []}
+}
+function save(a){
+  try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}
+}
+function endMin(b){return toMin(b.time)+SERVICES[b.service].min}
+function active(){
+  var now=Date.now();
+  return load().filter(function(b){return startOf(b.date,endMin(b))>now})
+    .sort(function(a,b){return startOf(a.date,toMin(a.time))-startOf(b.date,toMin(b.time))});
+}
+
+/* ---------- Логика записи ---------- */
+function normPhone(raw){
+  var s=String(raw==null?'':raw), d=s.replace(/\D/g,''), plus=/^\D*\+/.test(s);
+  if(/[a-zа-яё]/i.test(s)) return null;
+  if(d.length===11 && d[0]==='8' && (!plus || d[1]==='9')) d='7'+d.slice(1);
+  else if(d.length===10 && !plus) d='7'+d;
+  if(d[0]==='7') return d.length===11 ? '+'+d : null;
+  return plus && d[0]!=='0' && d.length>=10 && d.length<=15 ? '+'+d : null;
+}
+function dayError(master,date){
+  var d=parseDate(date);
+  if(!d) return 'Выберите день.';
+  if(date<plusDays(0)) return 'Этот день уже прошёл.';
+  if(date>plusDays(DAYS_AHEAD)) return 'Записаться можно не дальше чем на 14 дней вперёд.';
+  if(MASTERS[master].days.indexOf(d.getDay())<0) return master+' в этот день не работает.';
+  return '';
+}
+function fits(t,len){return t%STEP===0 && t>=OPEN && ((t+len<=BREAK_FROM) || (t>=BREAK_TO && t+len<=CLOSE))}
+function slots(master,service,date){
+  if(!has(MASTERS,master) || !has(SERVICES,service) || dayError(master,date)) return [];
+  var len=SERVICES[service].min, now=Date.now(), out=[];
+  var busy=load().filter(function(b){return b.master===master && b.date===date});
+  for(var t=OPEN;t<CLOSE;t+=STEP){
+    if(!fits(t,len) || startOf(date,t)-now<BOOK_BEFORE) continue;
+    var free=busy.every(function(b){return t>=endMin(b)+CLEAN || toMin(b.time)>=t+len+CLEAN});
+    if(free) out.push(hm(t));
+  }
+  return out;
+}
+function price(service,date){
+  if(!has(SERVICES,service)) return NaN;
+  var s=SERVICES[service], d=parseDate(date);
+  return d && d.getDay()===SALE_DAY && s.sale ? Math.round(s.price*(100-SALE_PERCENT)/100) : s.price;
+}
+function fail(e){return {ok:false,error:e}}
+function book(o){
+  o=o||{};
+  if(!has(MASTERS,o.master)) return fail('Выберите мастера.');
+  if(!has(SERVICES,o.service)) return fail('Выберите услугу.');
+  var e=dayError(o.master,o.date);
+  if(e) return fail(e);
+  if(typeof o.time!=='string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(o.time)) return fail('Выберите время.');
+  var t=toMin(o.time);
+  if(!fits(t,SERVICES[o.service].min)) return fail('На '+o.time+' эту услугу записать нельзя. Выберите время из списка.');
+  if(startOf(o.date,t)-Date.now()<BOOK_BEFORE) return fail('Записаться можно не позже чем за 2 часа до начала.');
+  if(slots(o.master,o.service,o.date).indexOf(o.time)<0) return fail('Время '+o.time+' уже занято. Выберите другое.');
+  var name=typeof o.name==='string' ? o.name.trim().replace(/\s+/g,' ').slice(0,60) : '';
+  if(!name) return fail('Напишите имя.');
+  var phone=normPhone(o.phone);
+  if(!phone) return fail('Проверьте номер телефона.');
+  var all=active();
+  if(all.filter(function(b){return b.phone===phone}).length>=MAX_PER_PHONE)
+    return fail('На этот номер уже есть две записи. Больше двух сразу нельзя.');
+  var id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  all.push({id:id,master:o.master,service:o.service,date:o.date,time:o.time,name:name,phone:phone,price:price(o.service,o.date)});
+  if(!save(all)) return fail('Браузер не дал сохранить запись. Выйдите из приватного режима и попробуйте ещё раз.');
+  render();
+  return {ok:true,id:id};
+}
+function canCancel(b){return startOf(b.date,toMin(b.time))-Date.now()>=CANCEL_BEFORE}
+function cancel(id){
+  var all=active(), b=all.filter(function(x){return x.id===id})[0];
+  if(!b) return fail('Такой записи нет. Возможно, она уже отменена.');
+  if(!canCancel(b)) return fail('Отменить нельзя: до начала меньше 3 часов.');
+  if(!save(all.filter(function(x){return x!==b}))) return fail('Браузер не дал сохранить изменения. Попробуйте ещё раз.');
+  render();
+  return {ok:true};
+}
+window.salon={masters:Object.keys(MASTERS),services:Object.keys(SERVICES),slots:slots,price:price,book:book,cancel:cancel,list:active};
+
+/* ---------- Страница ---------- */
+var WD=['вс','пн','вт','ср','чт','пт','сб'];
+var WDL=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+var MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+var st={view:'book',master:null,service:null,date:null,time:null,ask:null,done:null};
+function $(id){return document.getElementById(id)}
+function h(tag,attrs){
+  var el=document.createElement(tag), i;
+  for(var k in attrs||{}){
+    if(k==='onclick') el.addEventListener('click',attrs[k]);
+    else if(attrs[k]!==false && attrs[k]!=null) el.setAttribute(k,attrs[k]===true?'':attrs[k]);
+  }
+  for(i=2;i<arguments.length;i++) if(arguments[i]!=null) el.append(arguments[i]);
+  return el;
+}
+function fill(id,nodes){                       // перерисовка не должна сбивать фокус клавиатуры
+  var box=$(id), f=document.activeElement, k=f && box.contains(f) && f.getAttribute('data-k');
+  box.replaceChildren.apply(box,nodes);
+  if(k){var n=box.querySelector('[data-k="'+k+'"]'); if(n) n.focus({preventScroll:true})}
+}
+function rub(n){return String(n).replace(/\B(?=(\d{3})+$)/g,'\u00a0')+'\u00a0₽'}
+function dateText(s){var d=parseDate(s);return d.getDate()+' '+MON[d.getMonth()]}
+function dateFull(s){return WDL[parseDate(s).getDay()]+', '+dateText(s)}
+function range(b){return b.time+'–'+hm(endMin(b))}
+function showPhone(p){var m=/^\+7(\d{3})(\d{3})(\d\d)(\d\d)$/.exec(p);return m?'+7 '+m[1]+' '+m[2]+'-'+m[3]+'-'+m[4]:p}
+function cancelText(date,time){
+  var d=new Date(startOf(date,toMin(time))-CANCEL_BEFORE);
+  return d.getTime()>=Date.now()
+    ? 'Отменить можно до '+hm(d.getHours()*60+d.getMinutes())+', '+dateText(iso(d))+'.' : '';
+}
+function goTo(id){
+  var calm=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  $(id).scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+}
+function missing(){
+  return !st.master?['s1','Выбрать мастера']:!st.service?['s2','Выбрать услугу']:
+         !st.date?['s3','Выбрать день']:!st.time?['s4','Выбрать время']:null;
+}
+function note(t){$('note').textContent=t||''}
+function pick(key,val){
+  var first=!st[key];
+  st[key]=val; note('');
+  render();
+  if(first){var m=missing(); goTo(m?m[0]:'s5')}
+}
+/* Выбранное могло стать недоступным: сменили мастера, прошло время, заняли в другой вкладке */
+function reconcile(){
+  if(!st.date || !st.master || !st.service) return;
+  var s=slots(st.master,st.service,st.date);
+  if(!s.length){note(cap(dateText(st.date))+' подходящего времени нет. Выберите другой день.'); st.date=st.time=null}
+  else if(st.time && s.indexOf(st.time)<0){note('Время '+st.time+' не подходит или уже занято. Выберите другое.'); st.time=null}
+}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+
+function renderMasters(){
+  fill('masters',window.salon.masters.map(function(m){
+    return h('button',{type:'button','class':'opt master','data-k':m,'aria-pressed':String(st.master===m),onclick:function(){pick('master',m)}},
+      h('b',null,m),h('span',{'class':'sub'},MASTERS[m].label));
+  }));
+}
+function cost(service,date){
+  var p=price(service,date), base=SERVICES[service].price;
+  return h('span',{'class':'cost'},p<base?h('s',{'aria-label':'без скидки '+base+' ₽'},rub(base)):null,rub(p));
+}
+function renderServices(){
+  fill('services',window.salon.services.map(function(s){
+    return h('button',{type:'button','class':'opt service','data-k':s,'aria-pressed':String(st.service===s),onclick:function(){pick('service',s)}},
+      h('span',null,h('b',null,s),h('span',{'class':'sub'},SERVICES[s].min+' минут')),cost(s,st.date));
+  }));
+}
+function renderDays(){
+  if(!st.master || !st.service){
+    fill('days',[h('p',{'class':'hint'},'Сначала выберите мастера и услугу.')]); return;
+  }
+  var cells=[1,2,3,4,5,6,0].map(function(i){return h('span',{'class':'wd','aria-hidden':'true'},WD[i])});
+  var lead=(new Date().getDay()+6)%7, i, sale=false;
+  for(i=0;i<lead;i++) cells.push(h('span'));
+  for(i=0;i<=DAYS_AHEAD;i++) cells.push(dayCell(i));
+  function dayCell(i){
+    var s=plusDays(i), d=parseDate(s), off=!!dayError(st.master,s);
+    var full=!off && !slots(st.master,st.service,s).length;
+    var cheap=!off && !full && price(st.service,s)<SERVICES[st.service].price;
+    if(cheap) sale=true;
+    var small=off?'вых':full?'нет':cheap?'−10%':(i===0||d.getDate()===1)?MS[d.getMonth()]:'';
+    var label=dateFull(s)+(off?', мастер не работает':full?', свободного времени нет':cheap?', скидка 10%':'');
+    return h('button',{type:'button','class':'opt day','data-k':s,'aria-label':label,'aria-pressed':String(st.date===s),disabled:off||full,onclick:function(){pick('date',s)}},
+      h('b',null,String(d.getDate())),h('small',{'class':cheap?'sale':null},small));
+  }
+  fill('days',[h('div',{'class':'days'},...cells),
+    h('p',{'class':'hint'},'«вых» — мастер не работает, «нет» — свободного времени не осталось.'+(sale?' По вторникам скидка 10%.':''))]);
+}
+function renderTimes(){
+  if(!st.date){
+    fill('times',[h('p',{'class':'hint'},st.master&&st.service?'Сначала выберите день.':'Время появится, когда выберете день.')]); return;
+  }
+  var list=slots(st.master,st.service,st.date), len=SERVICES[st.service].min, teeth=[], t;
+  var starts=list.map(toMin), me=st.time?toMin(st.time):-1;
+  for(t=OPEN;t<CLOSE;t+=STEP) teeth.push(h('i',{'class':tooth(t)}));
+  function tooth(t){
+    if(t>=BREAK_FROM && t<BREAK_TO) return 'gap';
+    if(me>=0 && t>=me && t<me+len) return 'me';
+    return starts.some(function(s){return t>=s && t<s+len}) ? 'free' : null;
+  }
+  var nodes=[
+    h('div',{'class':'comb','aria-hidden':'true'},...teeth),
+    h('div',{'class':'scale','aria-hidden':'true'},
+      h('span',{style:'left:0'},'10:00'),h('span',{style:'left:45%;transform:translateX(-50%)'},'перерыв'),h('span',{style:'right:0'},'20:00')),
+    h('p',{'class':'hint'},st.time?'Ваш визит '+st.time+'–'+hm(me+len)+' отмечен красным.':'Длинные зубцы — свободное время.')
+  ];
+  [['До перерыва',list.filter(function(x){return toMin(x)<BREAK_FROM})],
+   ['После перерыва',list.filter(function(x){return toMin(x)>=BREAK_TO})]].forEach(function(g){
+    if(!g[1].length) return;
+    nodes.push(h('h3',null,g[0]),h('div',{'class':'times'},...g[1].map(function(x){
+      return h('button',{type:'button','class':'opt time','data-k':x,'aria-pressed':String(st.time===x),onclick:function(){pick('time',x)}},x);
+    })));
+  });
+  fill('times',nodes);
+}
+function renderBar(){
+  var m=missing(), sum=$('sum'), nodes=[];
+  if(st.service) nodes.push(h('b',null,rub(price(st.service,st.date))));
+  var text=[st.master, st.date?WD[parseDate(st.date).getDay()]+' '+parseDate(st.date).getDate()+' '+MS[parseDate(st.date).getMonth()]:null, st.time].filter(Boolean).join(', ');
+  nodes.push(text || (st.service?st.service:'Запись займёт меньше минуты'));
+  sum.replaceChildren.apply(sum,nodes);
+  $('next').textContent=m?m[1]:'Записаться';
+  $('next').className='btn'+(m?'':' go');
+  $('cancelHint').textContent=st.time?(cancelText(st.date,st.time)||'До начала меньше 3 часов, поэтому отменить эту запись не получится.'):'';
+}
+function ticket(b,mine){
+  var box=h('div',{'class':'in'},
+    h('p',{'class':'when'},cap(dateFull(b.date))+', '+range(b)),
+    h('p',null,b.service+', мастер '+b.master),
+    h('p',null,rub(b.price)),
+    h('p',{'class':'hint'},b.name+', '+showPhone(b.phone)),
+    h('p',{'class':'hint'},cancelText(b.date,b.time)||'До начала меньше 3 часов, отменить уже нельзя.'));
+  if(mine && canCancel(b)) box.append(st.ask===b.id
+    ? h('div',{'class':'acts'},
+        h('button',{type:'button','class':'btn danger','data-k':'yes'+b.id,onclick:function(){doCancel(b)}},'Да, отменить'),
+        h('button',{type:'button','class':'btn plain','data-k':'no'+b.id,onclick:function(){st.ask=null;renderMine();focusKey('ask'+b.id)}},'Оставить'))
+    : h('div',{'class':'acts'},
+        h('button',{type:'button','class':'btn plain','data-k':'ask'+b.id,onclick:function(){st.ask=b.id;$('msg').textContent='';renderMine();focusKey('no'+b.id)}},'Отменить запись')));
+  return h('article',{'class':'ticket'},box);
+}
+function focusKey(k){var n=$('mine').querySelector('[data-k="'+k+'"]'); if(n) n.focus()}
+function doCancel(b){
+  st.ask=null;
+  var r=cancel(b.id);
+  renderMine();
+  $('msg').textContent=r.ok?'Запись отменена: '+dateText(b.date)+', '+b.time+'.':r.error;
+  $('mineTitle').focus();
+}
+function renderMine(){
+  var a=active();
+  $('tabMine').textContent='Мои записи'+(a.length?' ('+a.length+')':'');
+  fill('mine',a.length?a.map(function(b){return ticket(b,true)}):[
+    h('p',{'class':'hint'},'Записей пока нет.'),
+    h('div',{'class':'acts'},h('button',{type:'button','class':'btn',onclick:function(){show('book')}},'Записаться'))]);
+}
+function renderDone(){
+  var b=active().filter(function(x){return x.id===st.done})[0];
+  if(!b){show('mine');return}
+  $('viewDone').replaceChildren(h('section',null,
+    h('h2',{id:'doneTitle',tabindex:'-1'},'Вы записаны'),
+    h('div',{'class':'ticket'},h('div',{'class':'pole'}),ticket(b,false).firstChild),
+    h('div',{'class':'acts'},
+      h('button',{type:'button','class':'btn',onclick:function(){show('mine')}},'Мои записи'),
+      h('button',{type:'button','class':'btn plain',onclick:function(){show('book')}},'Записаться ещё'))));
+}
+function render(){
+  reconcile();
+  renderMasters(); renderServices(); renderDays(); renderTimes(); renderBar(); renderMine();
+}
+function show(v){
+  st.view=v; st.ask=null; $('msg').textContent=''; note('');
+  $('viewBook').hidden=v!=='book'; $('viewMine').hidden=v!=='mine'; $('viewDone').hidden=v!=='done';
+  $('bar').hidden=v!=='book';
+  [['tabBook','book'],['tabMine','mine']].forEach(function(x){
+    if(x[1]===v) $(x[0]).setAttribute('aria-current','page'); else $(x[0]).removeAttribute('aria-current');
+  });
+  if(v==='done') renderDone(); else render();
+  window.scrollTo(0,0);
+}
+function fieldError(id,text){
+  $(id+'Err').textContent=text; $(id+'Err').hidden=!text;
+  if(text) $(id).setAttribute('aria-invalid','true'); else $(id).removeAttribute('aria-invalid');
+}
+function submit(){
+  var m=missing();
+  if(m){goTo(m[0]);return}
+  var name=$('name').value, phone=$('phone').value;
+  fieldError('name',name.trim()?'':'Напишите имя.');
+  fieldError('phone',normPhone(phone)?'':phone.trim()?'Проверьте номер. Нужен полный, например +7 900 000-00-00.':'Напишите номер телефона.');
+  var bad=!name.trim()?'name':!normPhone(phone)?'phone':null;
+  if(bad){$(bad).focus();return}
+  var want={master:st.master,service:st.service,date:st.date,time:st.time,name:name,phone:phone};
+  st.time=null;                                // иначе перерисовка примет свою же запись за чужую
+  var r=book(want);
+  if(!r.ok){
+    st.time=want.time; render(); note(r.error);
+    var miss=missing(); if(miss) goTo(miss[0]);
+    return;
+  }
+  try{localStorage.setItem(KEY_ME,JSON.stringify({name:name.trim(),phone:showPhone(normPhone(phone))}))}catch(e){}
+  st.master=st.service=st.date=st.time=null; st.done=r.id;
+  show('done');
+  $('doneTitle').focus();
+}
+
+$('next').addEventListener('click',submit);
+$('form').addEventListener('submit',function(e){e.preventDefault();submit()});
+['name','phone'].forEach(function(id){$(id).addEventListener('input',function(){fieldError(id,'');note('')})});
+$('phone').addEventListener('blur',function(){var p=normPhone(this.value); if(p) this.value=showPhone(p)});
+$('tabBook').addEventListener('click',function(){show('book')});
+$('tabMine').addEventListener('click',function(){show('mine')});
+window.addEventListener('storage',function(){render()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden) render()});
+setInterval(render,30000);
+try{var me=JSON.parse(localStorage.getItem(KEY_ME)); if(me){$('name').value=me.name||''; $('phone').value=me.phone||''}}catch(e){}
+show('book');
+})();
+</script>
+</body>
+</html>

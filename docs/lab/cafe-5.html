@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Зерно — городская кофейная газета</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Playfair+Display:ital,wght@0,700;0,900;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#ece4d0;
+  --ink:#181512;
+  --red:#b3231b;
+  --head:"Playfair Display", "Times New Roman", serif;
+  --text:"Old Standard TT", Georgia, serif;
+  --narrow:"Oswald", "Arial Narrow", sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--text);
+  font-size:17px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+/* зерно бумаги */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.page{max-width:1240px;margin:0 auto;padding:18px 28px 40px}
+a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:3px}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.caps{font-family:var(--narrow);text-transform:uppercase;letter-spacing:.14em;font-size:13px}
+
+/* ---------- шапка ---------- */
+.top{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--ink);padding-bottom:6px}
+.masthead{display:grid;grid-template-columns:150px 1fr 150px;align-items:center;gap:18px;padding:6px 0 4px}
+.ear{border:1px solid var(--ink);outline:1px solid var(--ink);outline-offset:3px;padding:10px 8px;text-align:center;font-size:14px;line-height:1.3}
+.ear b{display:block;font-family:var(--narrow);text-transform:uppercase;letter-spacing:.1em;font-weight:600;border-bottom:1px solid var(--ink);margin-bottom:6px;padding-bottom:3px}
+h1{
+  font-family:var(--head);font-weight:900;text-align:center;text-transform:uppercase;
+  font-size:clamp(68px,19vw,230px);line-height:.92;letter-spacing:-.015em;padding:8px 0 4px;
+}
+.motto{text-align:center;font-style:italic;font-size:19px;padding-bottom:10px}
+.dateline{
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 20px;
+  border-top:4px solid var(--ink);border-bottom:4px double var(--ink);padding:5px 0;
+}
+nav{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 34px;padding:7px 0;border-bottom:1px solid var(--ink)}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+
+/* ---------- главный заголовок ---------- */
+.banner{text-align:center;padding:18px 0 14px;border-bottom:1px solid var(--ink)}
+.banner h2{font-family:var(--head);font-weight:900;text-transform:uppercase;font-size:clamp(30px,5.4vw,68px);line-height:1.03;text-wrap:balance}
+.banner p{font-family:var(--head);font-style:italic;font-size:clamp(17px,2.1vw,24px);margin-top:8px;text-wrap:balance}
+
+/* ---------- первая полоса ---------- */
+.front{display:grid;grid-template-columns:1fr 2fr 1fr;border-bottom:4px double var(--ink)}
+.col{padding:16px 20px}
+.col+.col{border-left:1px solid var(--ink)}
+.col:first-child{padding-left:0}
+.col:last-child{padding-right:0}
+h3{font-family:var(--head);font-weight:700;font-size:25px;line-height:1.1;text-align:center;margin-bottom:8px;text-wrap:balance}
+.byline{display:block;text-align:center;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:2px 0;margin-bottom:10px;font-size:11px}
+.story p{text-align:justify;hyphens:auto;text-indent:1.4em}
+.story p:first-of-type{text-indent:0}
+.drop p:first-of-type::first-letter{float:left;font-family:var(--head);font-weight:900;font-size:62px;line-height:.82;padding:4px 7px 0 0}
+.two{columns:2;column-gap:28px;column-rule:1px solid var(--ink)}
+hr{border:0;border-top:1px solid var(--ink);margin:16px 0}
+.stars{text-align:center;letter-spacing:.8em;margin:14px 0 12px;font-size:14px}
+
+figure{margin-bottom:14px;border-bottom:1px solid var(--ink);padding-bottom:8px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-style:italic;text-align:center;font-size:15px;border-top:1px solid var(--ink);padding-top:6px}
+
+/* единственная красная плашка */
+.today{background:var(--red);color:#f7efdc;padding:14px 16px 16px;text-align:center;margin-bottom:18px}
+.today h3{font-family:var(--narrow);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:30px;border-bottom:3px double #f7efdc;padding-bottom:8px}
+.today dl{margin-top:4px}
+.today dt{font-family:var(--head);font-weight:700;font-size:22px;line-height:1.15;margin-top:12px}
+.today dd{font-size:15px;font-style:italic}
+.today dd.price{font-family:var(--narrow);font-style:normal;font-size:24px;letter-spacing:.04em}
+.today .note{border-top:1px solid #f7efdc;margin-top:12px;padding-top:8px;font-size:14px}
+
+.quote{font-family:var(--head);font-style:italic;font-size:23px;line-height:1.25;text-align:center;border-top:4px solid var(--ink);border-bottom:1px solid var(--ink);padding:12px 4px;margin:16px 0}
+.quote small{display:block;font-family:var(--text);font-size:13px;margin-top:6px}
+
+/* ---------- расписание ---------- */
+.timetable{padding:26px 0 18px;border-bottom:4px double var(--ink)}
+.timetable>header{text-align:center;margin-bottom:14px}
+.timetable h2,.ads h2{font-family:var(--narrow);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:clamp(26px,4.2vw,48px);line-height:1.1;text-wrap:balance}
+.timetable header p{font-style:italic}
+table{width:100%;border-collapse:collapse;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink)}
+th,td{padding:7px 12px;text-align:left;vertical-align:baseline}
+th+th,td+td{border-left:1px solid var(--ink)}
+thead th{font-family:var(--narrow);font-weight:400;text-transform:uppercase;letter-spacing:.12em;font-size:13px;border-bottom:3px double var(--ink)}
+tbody tr+tr td{border-top:1px solid rgba(24,21,18,.35)}
+tbody tr:not(.line):hover td{background:var(--ink);color:var(--paper)}
+tr.line th{font-family:var(--narrow);font-weight:600;text-transform:uppercase;letter-spacing:.18em;font-size:15px;text-align:center;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:6px}
+.num,.vol,.time,.cost{font-family:var(--narrow);white-space:nowrap;font-variant-numeric:tabular-nums}
+.num{width:80px}
+.vol,.time{width:110px;text-align:center}
+.cost{width:110px;text-align:right;font-size:21px;font-weight:600}
+thead .cost{font-size:13px;font-weight:400}
+thead .vol,thead .time{text-align:center}
+.dest b{font-size:19px}
+.dest span{font-style:italic;font-size:15px;margin-left:8px}
+.footnote{font-size:14px;font-style:italic;margin-top:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+
+/* ---------- объявления ---------- */
+.ads{padding-top:22px}
+.ads h2{text-align:center;font-size:30px;border-bottom:1px solid var(--ink);padding-bottom:6px}
+.ads-grid{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--ink)}
+.ad{padding:14px 18px;text-align:center}
+.ad+.ad{border-left:1px solid var(--ink)}
+.ad h4{font-family:var(--narrow);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:17px;margin-bottom:6px}
+.ad address{font-style:normal}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:10px}
+
+/* ---------- узкие экраны ---------- */
+@media (max-width:980px){
+  .front{grid-template-columns:1fr 1fr}
+  .col.center{grid-column:1/-1;order:-1;border-left:0;border-bottom:1px solid var(--ink);padding-left:0;padding-right:0}
+  .col.left{padding-left:0}
+  .col.right{padding-right:0;border-left:1px solid var(--ink)}
+  .ads-grid{grid-template-columns:1fr 1fr}
+  .ad:nth-child(3){border-left:0}
+  .ad:nth-child(n+3){border-top:1px solid var(--ink)}
+}
+@media (max-width:760px){
+  .masthead{grid-template-columns:1fr}
+  .ear{display:none}
+}
+@media (max-width:640px){
+  .page{padding:12px 14px 30px}
+  .top span:nth-child(2){display:none}
+  .front{display:flex;flex-direction:column}
+  .col,.col.left,.col.right{padding:16px 0;border-left:0}
+  .col.left{border-top:1px solid var(--ink)}
+  .col.right{order:-2;padding-bottom:0}
+  .two{columns:1}
+  th,td{padding:7px 5px}
+  .num,.time{display:none}
+  th+th,td+td{border-left:0}
+  .vol{width:58px;font-size:14px}
+  .cost{width:66px;font-size:18px}
+  .dest span{display:block;margin-left:0}
+  .ads-grid{grid-template-columns:1fr}
+  .ad+.ad{border-left:0;border-top:1px solid var(--ink)}
+}
+@media print{body::after{display:none}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="top caps">
+    <span>Год издания первый</span>
+    <span>Орган любителей крепкого и горячего</span>
+    <span>Цена номера — бесплатно</span>
+  </div>
+  <div class="masthead">
+    <div class="ear"><b>Погода</b>Пасмурно, местами капучино. К вечеру — потепление у стойки.</div>
+    <h1>Зерно</h1>
+    <div class="ear"><b>Выпуск</b>Утренний. Свежая обжарка по вторникам и пятницам.</div>
+  </div>
+  <p class="motto">Городская кофейная газета, которую читают с чашкой в руке</p>
+  <div class="dateline caps">
+    <span>Наш город</span>
+    <span id="date">Свежий номер</span>
+    <span>Открыто с 8:00 до 22:00</span>
+  </div>
+  <nav class="caps" aria-label="Рубрики">
+    <a href="#news">Передовица</a>
+    <a href="#menu">Расписание напитков</a>
+    <a href="#ads">Объявления и адрес</a>
+  </nav>
+</header>
+
+<main>
+  <section class="banner" id="news">
+    <h2>Кофе прибывает точно по расписанию</h2>
+    <p>Кофейня «Зерно» открыла двери: первые чашки отправляются в восемь утра без опозданий</p>
+  </section>
+
+  <div class="front">
+
+    <article class="col left story drop">
+      <h3>Жители перестали просыпать</h3>
+      <span class="byline caps">От нашего корреспондента</span>
+      <p>С тех пор как на Садовой загудела кофемашина, соседи замечают странное: будильники больше никто не ругает. Горожане сами выходят из дому раньше, чтобы занять место у окна.</p>
+      <p>«Я хотел взять кофе с собой, — признаётся один из первых гостей, — а просидел до обеда и дочитал роман».</p>
+      <p>В заведении объясняют это просто: стулья удобные, музыка негромкая, а бариста помнит, кто пьёт без сахара.</p>
+      <div class="stars" aria-hidden="true">***</div>
+      <h3>Пирог опередил прогнозы</h3>
+      <p>Вишнёвый пирог, задуманный как скромное дополнение к меню, к полудню обычно заканчивается. Пекарня обещает увеличить выпуск. Опытные читатели советуют не откладывать.</p>
+    </article>
+
+    <article class="col center">
+      <figure>
+<svg viewBox="0 0 600 510" role="img" aria-labelledby="cup-t" stroke-linecap="round">
+<title id="cup-t">Чашка кофе на блюдце, рисунок штрихом</title>
+<path d="M298 424.0L548 424.0" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M313 426.6L554 426.6" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M310 429.2L563 429.2" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M293 431.8L569 431.8" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M294 434.4L572 434.4" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M298 437.0L569 437.0" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M314 439.6L579 439.6" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M304 442.2L571 442.2" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M326 444.8L578 444.8" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M326 447.4L569 447.4" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M344 450.0L561 450.0" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M341 452.6L559 452.6" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M315 455.2L550 455.2" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M323 457.8L551 457.8" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M320 460.4L538 460.4" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M341 463.0L524 463.0" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M339 465.6L506 465.6" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M321 468.2L490 468.2" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M348 470.8L470 470.8" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M336 473.4L441 473.4" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M343 476.0L358 476.0" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M359 478.6L362 478.6" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M339 481.2L361 481.2" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M352 483.8L365 483.8" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M347 489.0L366 489.0" fill="none" stroke="#181512" stroke-width="0.8"/>
+<ellipse cx="285" cy="418" rx="238" ry="56" fill="#ece4d0" stroke="#181512" stroke-width="2.4"/>
+<ellipse cx="285" cy="414" rx="226" ry="49" fill="none" stroke="#181512" stroke-width="0.9"/>
+<ellipse cx="284" cy="412" rx="160" ry="31" fill="none" stroke="#181512" stroke-width="1.6"/>
+<path d="M449.1 418.3A166 33 0 0 1 218.2 443.3" fill="none" stroke="#181512" stroke-width="1.22"/>
+<path d="M451.1 422.4A172 35 0 0 1 236.2 446.8" fill="none" stroke="#181512" stroke-width="1.14"/>
+<path d="M459.1 421.3A179 37 0 0 1 249.0 449.5" fill="none" stroke="#181512" stroke-width="1.06"/>
+<path d="M463.8 423.0A185 39 0 0 1 221.1 450.0" fill="none" stroke="#181512" stroke-width="0.98"/>
+<path d="M470.5 422.9A191 42 0 0 1 222.8 452.2" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M478.5 421.4A197 44 0 0 1 240.2 455.5" fill="none" stroke="#181512" stroke-width="0.82"/>
+<path d="M482.4 424.0A203 46 0 0 1 255.7 458.2" fill="none" stroke="#181512" stroke-width="0.74"/>
+<path d="M489.6 423.4A210 48 0 0 1 250.6 460.2" fill="none" stroke="#181512" stroke-width="0.66"/>
+<path d="M490.9 428.0A216 50 0 0 1 282.8 462.9" fill="none" stroke="#181512" stroke-width="0.58"/>
+<path d="M499.8 426.1A222 52 0 0 1 319.8 464.4" fill="none" stroke="#181512" stroke-width="0.5"/>
+<path d="M300 397.0Q380 402.0 432 393.0" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M303 400.4Q380 405.4 428 396.4" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M306 403.8Q380 408.8 424 399.8" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M309 407.2Q380 412.2 420 403.2" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M312 410.6Q380 415.6 416 406.6" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M315 414.0Q380 419.0 412 410.0" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M318 417.4Q380 422.4 408 413.4" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M321 420.8Q380 425.8 404 416.8" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M324 424.2Q380 429.2 400 420.2" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M327 427.6Q380 432.6 396 423.6" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M330 431.0Q380 436.0 392 427.0" fill="none" stroke="#181512" stroke-width="1.1"/>
+<path d="M412 238C505 214 520 340 376 362L385 336C468 322 470 248 409 265Z" fill="#ece4d0" stroke="#181512" stroke-width="2.4"/>
+<path d="M412 245C494 228 503 332 380 355" fill="none" stroke="#181512" stroke-width="1"/>
+<path d="M412 251C485 238 492 323 382 348" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M411 258C476 248 481 318 384 342" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M140 212C142 300 165 372 218 404Q282 432 346 404C396 372 418 300 420 212Z" fill="#ece4d0" stroke="#181512" stroke-width="0"/>
+<clipPath id="cupclip"><path d="M140 212C142 300 165 372 218 404Q282 432 346 404C396 372 418 300 420 212Z"/></clipPath><g clip-path="url(#cupclip)">
+<path d="M142.8 218.6C143.8 300 165.3 368 215.3 408.0" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M148.1 223.1C149.1 300 169.8 368 217.8 410.0" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M153.4 226.1C154.3 300 174.2 368 220.3 411.4" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M158.8 228.5C159.6 300 178.7 368 222.8 412.5" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M164.1 230.5C164.9 300 183.1 368 225.4 413.4" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M297.1 309.8C297.0 300 294.3 368 288.1 419.9" fill="none" stroke="#181512" stroke-width="0.6"/>
+<path d="M302.4 306.9C302.2 300 298.7 368 290.6 419.8" fill="none" stroke="#181512" stroke-width="0.68"/>
+<path d="M307.7 324.0C307.5 300 303.2 368 293.1 419.7" fill="none" stroke="#181512" stroke-width="0.75"/>
+<path d="M313.0 315.2C312.8 300 307.6 368 295.6 419.6" fill="none" stroke="#181512" stroke-width="0.82"/>
+<path d="M318.4 288.0C318.1 300 312.1 368 298.1 419.4" fill="none" stroke="#181512" stroke-width="0.89"/>
+<path d="M323.7 292.6C323.4 300 316.5 368 300.6 419.3" fill="none" stroke="#181512" stroke-width="0.96"/>
+<path d="M329.0 306.3C328.7 300 321.0 368 303.1 419.1" fill="none" stroke="#181512" stroke-width="1.04"/>
+<path d="M334.3 273.5C333.9 300 325.4 368 305.6 418.8" fill="none" stroke="#181512" stroke-width="1.11"/>
+<path d="M339.6 241.9C339.2 300 329.8 368 308.1 418.6" fill="none" stroke="#181512" stroke-width="1.18"/>
+<path d="M345.0 241.2C344.5 300 334.3 368 310.6 418.3" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M350.3 240.5C349.8 300 338.7 368 313.1 418.0" fill="none" stroke="#181512" stroke-width="1.33"/>
+<path d="M355.6 239.8C355.1 300 343.2 368 315.6 417.6" fill="none" stroke="#181512" stroke-width="1.4"/>
+<path d="M360.9 238.9C360.3 300 347.6 368 318.1 417.2" fill="none" stroke="#181512" stroke-width="1.47"/>
+<path d="M366.2 238.0C365.6 300 352.1 368 320.7 416.8" fill="none" stroke="#181512" stroke-width="1.54"/>
+<path d="M371.6 237.0C370.9 300 356.5 368 323.2 416.3" fill="none" stroke="#181512" stroke-width="1.61"/>
+<path d="M376.9 235.8C376.2 300 361.0 368 325.7 415.8" fill="none" stroke="#181512" stroke-width="1.69"/>
+<path d="M382.2 234.6C381.5 300 365.4 368 328.2 415.3" fill="none" stroke="#181512" stroke-width="1.76"/>
+<path d="M387.5 233.1C386.8 300 369.9 368 330.7 414.6" fill="none" stroke="#181512" stroke-width="1.83"/>
+<path d="M392.8 231.5C392.0 300 374.3 368 333.2 413.9" fill="none" stroke="#181512" stroke-width="1.9"/>
+<path d="M398.2 229.7C397.3 300 378.7 368 335.7 413.0" fill="none" stroke="#181512" stroke-width="1.98"/>
+<path d="M403.5 227.6C402.6 300 383.2 368 338.2 412.1" fill="none" stroke="#181512" stroke-width="2.05"/>
+<path d="M408.8 224.9C407.9 300 387.6 368 340.7 410.9" fill="none" stroke="#181512" stroke-width="2.12"/>
+<path d="M414.1 221.5C413.2 300 392.1 368 343.2 409.3" fill="none" stroke="#181512" stroke-width="2.19"/>
+<path d="M342 250Q380 242 430 216" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M336 258Q380 250 430 224" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M333 266Q380 258 430 232" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M330 274Q380 266 430 240" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M337 282Q380 274 430 248" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M327 290Q380 282 430 256" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M326 298Q380 290 430 264" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M325 306Q380 298 430 272" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M329 314Q380 306 430 280" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M317 322Q380 314 430 288" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M320 330Q380 322 430 296" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M319 338Q380 330 430 304" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M325 346Q380 338 430 312" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M326 354Q380 346 430 320" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M329 362Q380 354 430 328" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M324 370Q380 362 430 336" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M328 378Q380 370 430 344" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M330 386Q380 378 430 352" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M338 394Q380 386 430 360" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M341 402Q380 394 430 368" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M334 410Q380 402 430 376" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M336 418Q380 410 430 384" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M339 426Q380 418 430 392" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M341 434Q380 426 430 400" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M195 386Q282 414 368 386" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M195 391Q282 419 368 391" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M195 396Q282 424 368 396" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M195 401Q282 429 368 401" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M195 406Q282 434 368 406" fill="none" stroke="#181512" stroke-width="0.7"/>
+<path d="M195 411Q282 439 368 411" fill="none" stroke="#181512" stroke-width="0.7"/>
+</g>
+<path d="M140 212C142 300 165 372 218 404Q282 432 346 404C396 372 418 300 420 212" fill="none" stroke="#181512" stroke-width="2.6"/>
+<path d="M145 270Q280 322 415 270L409 312Q280 366 151 312Z" fill="#ece4d0" stroke="#181512" stroke-width="2"/>
+<path d="M146 276Q280 328 414 276" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M150 306Q280 360 410 306" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path id="band" d="M150 302Q280 354 410 302" fill="none"/>
+<text font-family="Playfair Display, serif" font-weight="900" font-size="28" letter-spacing="7" fill="#181512"><textPath href="#band" startOffset="50%" text-anchor="middle">ЗЕРНО</textPath></text>
+<ellipse cx="280" cy="212" rx="140" ry="34" fill="#ece4d0" stroke="#181512" stroke-width="2.6"/>
+<ellipse cx="280" cy="213" rx="128" ry="27" fill="none" stroke="#181512" stroke-width="1.4"/>
+<clipPath id="coffee"><ellipse cx="280" cy="213" rx="128" ry="27"/></clipPath><g clip-path="url(#coffee)">
+<path d="M150 186.0Q280 186.9 412 186.0" fill="none" stroke="#181512" stroke-width="1.9"/>
+<path d="M150 189.1Q280 190.6 412 189.1" fill="none" stroke="#181512" stroke-width="1.9"/>
+<path d="M150 192.2Q280 191.8 412 192.2" fill="none" stroke="#181512" stroke-width="1.9"/>
+<path d="M150 195.3Q280 193.3 412 195.3" fill="none" stroke="#181512" stroke-width="1.9"/>
+<path d="M150 198.4Q280 198.9 412 198.4" fill="none" stroke="#181512" stroke-width="1.9"/>
+<path d="M150 201.5Q280 201.7 412 201.5" fill="none" stroke="#181512" stroke-width="1.9"/>
+<path d="M150 204.6Q280 206.0 412 204.6" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 207.7Q280 211.4 412 207.7" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 210.8Q280 212.9 412 210.8" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 213.9Q280 215.0 412 213.9" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 217.0Q280 218.7 412 217.0" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 220.1Q280 222.2 412 220.1" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 223.2Q280 221.5 412 223.2" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 226.3Q280 229.7 412 226.3" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 229.4Q280 232.1 412 229.4" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 232.5Q280 235.7 412 232.5" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 235.6Q280 238.4 412 235.6" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 238.7Q280 239.1 412 238.7" fill="none" stroke="#181512" stroke-width="1.25"/>
+<path d="M150 241.8Q280 242.2 412 241.8" fill="none" stroke="#181512" stroke-width="1.25"/>
+</g>
+<path d="M236 222C250 205 292 202 326 216C302 234 258 236 236 222Z" fill="#ece4d0" stroke="#181512" stroke-width="1.4"/>
+<path d="M240 222Q282 216 322 216" fill="none" stroke="#181512" stroke-width="1"/>
+<path d="M254 220Q259 211 268 209M254 220Q261 228 270 228" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M266 220Q271 211 280 209M266 220Q273 228 282 228" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M278 220Q283 211 292 209M278 220Q285 228 294 228" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M290 220Q295 211 304 209M290 220Q297 228 306 228" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M302 220Q307 211 316 209M302 220Q309 228 318 228" fill="none" stroke="#181512" stroke-width="0.8"/>
+<path d="M232 172C198 134.2 264 104.5 234 74.8S248 43.8 240 37" fill="none" stroke="#181512" stroke-width="2.2"/>
+<path d="M239 167C205 134.2 271 104.5 241 74.8S255 43.8 247 46" fill="none" stroke="#181512" stroke-width="1"/>
+<path d="M244 162C210 134.2 276 104.5 246 74.8S260 43.8 252 55" fill="none" stroke="#181512" stroke-width="0.6"/>
+<path d="M284 166C318 121.8 252 87.0 282 52.2S268 15.9 276 8" fill="none" stroke="#181512" stroke-width="2.2"/>
+<path d="M291 161C325 121.8 259 87.0 289 52.2S275 15.9 283 17" fill="none" stroke="#181512" stroke-width="1"/>
+<path d="M296 156C330 121.8 264 87.0 294 52.2S280 15.9 288 26" fill="none" stroke="#181512" stroke-width="0.6"/>
+<path d="M336 174C302 141.0 368 115.0 338 89.0S352 61.9 344 56" fill="none" stroke="#181512" stroke-width="2.2"/>
+<path d="M343 169C309 141.0 375 115.0 345 89.0S359 61.9 351 65" fill="none" stroke="#181512" stroke-width="1"/>
+<path d="M348 164C314 141.0 380 115.0 350 89.0S364 61.9 356 74" fill="none" stroke="#181512" stroke-width="0.6"/>
+<g transform="translate(68 476) rotate(-24) scale(1)">
+<ellipse cx="0" cy="0" rx="25" ry="17" fill="#ece4d0" stroke="#181512" stroke-width="2"/>
+<path d="M-22 1C-9 -9 8 11 22 -1" fill="none" stroke="#181512" stroke-width="2.4"/>
+<path d="M-18 10.8Q-15 6.2 -16 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M-11 14.3Q-8 8.1 -9 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M-4 15.8Q-1 8.9 -2 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M3 15.9Q6 8.9 5 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M10 14.6Q13 8.2 12 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M17 11.5Q20 6.6 19 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+</g>
+<g transform="translate(116 490) rotate(31) scale(0.9)">
+<ellipse cx="0" cy="0" rx="25" ry="17" fill="#ece4d0" stroke="#181512" stroke-width="2"/>
+<path d="M-22 1C-9 -9 8 11 22 -1" fill="none" stroke="#181512" stroke-width="2.4"/>
+<path d="M-18 10.8Q-15 6.2 -16 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M-11 14.3Q-8 8.1 -9 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M-4 15.8Q-1 8.9 -2 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M3 15.9Q6 8.9 5 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M10 14.6Q13 8.2 12 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M17 11.5Q20 6.6 19 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+</g>
+<g transform="translate(522 482) rotate(18) scale(1)">
+<ellipse cx="0" cy="0" rx="25" ry="17" fill="#ece4d0" stroke="#181512" stroke-width="2"/>
+<path d="M-22 1C-9 -9 8 11 22 -1" fill="none" stroke="#181512" stroke-width="2.4"/>
+<path d="M-18 10.8Q-15 6.2 -16 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M-11 14.3Q-8 8.1 -9 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M-4 15.8Q-1 8.9 -2 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M3 15.9Q6 8.9 5 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M10 14.6Q13 8.2 12 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M17 11.5Q20 6.6 19 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+</g>
+<g transform="translate(40 358) rotate(62) scale(0.72)">
+<ellipse cx="0" cy="0" rx="25" ry="17" fill="#ece4d0" stroke="#181512" stroke-width="2"/>
+<path d="M-22 1C-9 -9 8 11 22 -1" fill="none" stroke="#181512" stroke-width="2.4"/>
+<path d="M-18 10.8Q-15 6.2 -16 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M-11 14.3Q-8 8.1 -9 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M-4 15.8Q-1 8.9 -2 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M3 15.9Q6 8.9 5 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M10 14.6Q13 8.2 12 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+<path d="M17 11.5Q20 6.6 19 6" fill="none" stroke="#181512" stroke-width="0.9"/>
+</g>
+</svg>
+        <figcaption>Чашка дня в натуральную величину аппетита. Гравюра из редакционного архива.</figcaption>
+      </figure>
+      <div class="story drop two">
+        <p>Всё начинается с зерна — отсюда и название. Мы берём небольшие партии и обжариваем их дважды в неделю, чтобы кофе не скучал на полке. Мелем только под заказ: молотый заранее теряет аромат быстрее, чем новость теряет свежесть.</p>
+        <p>Эспрессо у нас идёт двадцать пять — тридцать секунд. Молоко взбиваем до глянца, без шапки из крупных пузырей. Альтернативное молоко — овсяное и миндальное — наливаем по первой просьбе.</p>
+        <p>Тем, кто кофе не пьёт, редакция тоже рада: есть какао, чай и лимонад. А тем, кто пьёт слишком много, бариста деликатно предложит стакан воды. Вода, разумеется, за счёт заведения.</p>
+      </div>
+    </article>
+
+    <aside class="col right">
+      <div class="today">
+        <h3>Сегодня в меню</h3>
+        <dl>
+          <dt>Раф с халвой</dt>
+          <dd>сливочный, ореховый, неторопливый</dd>
+          <dd class="price">310 ₽</dd>
+          <dt>Пирог вишнёвый</dt>
+          <dd>кусок, тёплый, из утренней печи</dd>
+          <dd class="price">240 ₽</dd>
+        </dl>
+        <p class="note">Вдвоём дешевле: 490 ₽, пока пирог не кончился.</p>
+      </div>
+      <p class="quote">«Сначала кофе, потом всё остальное»<small>— надпись мелом у кассы</small></p>
+      <div class="story">
+        <h3>Свои кружки приветствуются</h3>
+        <p>Гостю с собственной кружкой — скидка 30 рублей на любой напиток. Кружки с отбитой ручкой принимаются наравне с парадными.</p>
+      </div>
+    </aside>
+
+  </div>
+
+  <section class="timetable" id="menu">
+    <header>
+      <h2>Расписание отправления напитков</h2>
+      <p>Станция «Зерно». Посадка у стойки, билеты в кассе.</p>
+    </header>
+    <table>
+      <thead>
+        <tr>
+          <th class="num" scope="col">Рейс</th>
+          <th scope="col">Пункт назначения</th>
+          <th class="vol" scope="col">Объём</th>
+          <th class="time" scope="col">В пути</th>
+          <th class="cost" scope="col">Цена</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="line"><th colspan="5" scope="colgroup">Скорые · чёрный кофе</th></tr>
+        <tr><td class="num">№ 101</td><td class="dest"><b>Эспрессо</b><span>коротко и по делу</span></td><td class="vol">30 мл</td><td class="time">2 мин</td><td class="cost">150 ₽</td></tr>
+        <tr><td class="num">№ 103</td><td class="dest"><b>Американо</b><span>для долгого разговора</span></td><td class="vol">250 мл</td><td class="time">3 мин</td><td class="cost">180 ₽</td></tr>
+        <tr><td class="num">№ 107</td><td class="dest"><b>Воронка V60</b><span>зерно месяца, вручную</span></td><td class="vol">300 мл</td><td class="time">6 мин</td><td class="cost">290 ₽</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="line"><th colspan="5" scope="colgroup">Дальнего следования · с молоком</th></tr>
+        <tr><td class="num">№ 201</td><td class="dest"><b>Капучино</b><span>любимец вокзала</span></td><td class="vol">250 мл</td><td class="time">4 мин</td><td class="cost">230 ₽</td></tr>
+        <tr><td class="num">№ 203</td><td class="dest"><b>Флэт уайт</b><span>покрепче, с двойной порцией</span></td><td class="vol">200 мл</td><td class="time">4 мин</td><td class="cost">260 ₽</td></tr>
+        <tr><td class="num">№ 205</td><td class="dest"><b>Латте</b><span>мягкий вагон</span></td><td class="vol">350 мл</td><td class="time">4 мин</td><td class="cost">260 ₽</td></tr>
+        <tr><td class="num">№ 209</td><td class="dest"><b>Раф с халвой</b><span>спальный вагон</span></td><td class="vol">300 мл</td><td class="time">5 мин</td><td class="cost">310 ₽</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="line"><th colspan="5" scope="colgroup">Северное направление · холодные</th></tr>
+        <tr><td class="num">№ 301</td><td class="dest"><b>Колд брю</b><span>настаивается 18 часов</span></td><td class="vol">300 мл</td><td class="time">1 мин</td><td class="cost">270 ₽</td></tr>
+        <tr><td class="num">№ 303</td><td class="dest"><b>Эспрессо-тоник</b><span>с долькой апельсина</span></td><td class="vol">300 мл</td><td class="time">3 мин</td><td class="cost">290 ₽</td></tr>
+        <tr><td class="num">№ 305</td><td class="dest"><b>Лимонад домашний</b><span>без кофе и без обид</span></td><td class="vol">400 мл</td><td class="time">3 мин</td><td class="cost">250 ₽</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="line"><th colspan="5" scope="colgroup">Багажное отделение · к кофе</th></tr>
+        <tr><td class="num">№ 401</td><td class="dest"><b>Круассан масляный</b><span>хрустит на весь зал</span></td><td class="vol">80 г</td><td class="time">1 мин</td><td class="cost">190 ₽</td></tr>
+        <tr><td class="num">№ 403</td><td class="dest"><b>Булочка с корицей</b><span>ещё тёплая</span></td><td class="vol">110 г</td><td class="time">1 мин</td><td class="cost">210 ₽</td></tr>
+        <tr><td class="num">№ 405</td><td class="dest"><b>Пирог вишнёвый</b><span>до полного разбора</span></td><td class="vol">130 г</td><td class="time">2 мин</td><td class="cost">240 ₽</td></tr>
+      </tbody>
+    </table>
+    <p class="footnote"><span>Овсяное или миндальное молоко — доплата 60 ₽.</span><span>Администрация станции за пенку на усах ответственности не несёт.</span></p>
+  </section>
+
+  <section class="ads" id="ads">
+    <h2>Объявления</h2>
+    <div class="ads-grid">
+      <div class="ad">
+        <h4>Адрес</h4>
+        <address>ул. Садовая, 12<br>вход со двора не нужен — дверь прямо с улицы</address>
+      </div>
+      <div class="ad">
+        <h4>Часы приёма</h4>
+        <p>Будни: 8:00 — 22:00<br>Суббота и воскресенье: 9:00 — 23:00<br>Без перерыва на обед</p>
+      </div>
+      <div class="ad">
+        <h4>Требуется</h4>
+        <p>Бариста, умеющий улыбаться до девяти утра. Обучим остальному. Обращаться к стойке.</p>
+      </div>
+      <div class="ad">
+        <h4>Найдено</h4>
+        <p>Зонт чёрный, перчатка левая, рукопись без последней главы. Владельцев ждём.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="caps">
+  <span>Редакция и кофейня «Зерно»</span>
+  <span>Тираж: сколько нальём</span>
+  <a href="#news">К началу полосы</a>
+</footer>
+
+</div>
+<script>
+// дата свежего номера
+document.getElementById('date').textContent =
+  new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+</script>
+</body>
+</html>

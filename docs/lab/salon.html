@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Барбершоп — запись онлайн</title>
+<style>
+:root{--red:#d7141a;--blue:#1b3a8c;--white:#fff;--ink:#13204f;--muted:#4a5577;--bg:#fffefb}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.35;-webkit-text-size-adjust:100%}
+.pole{height:22px;background:repeating-linear-gradient(45deg,var(--red) 0 14px,var(--white) 14px 28px,var(--blue) 28px 42px)}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 30px;overflow-wrap:anywhere}
+.sign{background:var(--red);border:6px solid var(--blue);border-radius:16px;color:var(--white);text-align:center;padding:12px 8px 14px;box-shadow:0 0 0 4px var(--white) inset,0 0 0 2px var(--white);margin:4px 0 18px}
+.sign h1{font-family:"Arial Black",Impact,Arial,sans-serif;font-size:clamp(30px,10vw,46px);letter-spacing:2px;margin:0;text-shadow:3px 3px 0 var(--blue);text-transform:uppercase;line-height:1.1}
+.sign p{margin:8px auto 0;display:inline-block;background:var(--blue);color:var(--white);font-weight:bold;font-size:17px;letter-spacing:1px;padding:3px 12px;border-radius:6px}
+.step{background:var(--white);border:3px solid var(--blue);border-radius:12px;padding:12px;margin:0 0 14px}
+.step h2{font-family:"Arial Black",Arial,sans-serif;font-size:19px;margin:0 0 10px;color:var(--red);text-transform:uppercase;line-height:1.2}
+.step h2 b{color:var(--blue)}
+.opts{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.opts.one{grid-template-columns:1fr}
+.opts.days{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+.opts.times{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+button{font-family:inherit}
+button.opt{cursor:pointer;background:var(--white);color:var(--ink);border:3px solid var(--blue);border-radius:10px;padding:10px 8px;text-align:left;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:15px}
+button.opt[aria-pressed="true"]{background:var(--blue);color:var(--white)}
+button.opt:disabled{opacity:.45;cursor:not-allowed}
+button.opt:focus-visible,button.primary:focus-visible,button.link:focus-visible{outline:4px solid var(--red);outline-offset:2px}
+.day,.time{text-align:center;align-items:center}
+.time{font-size:18px;font-weight:bold;min-height:48px}
+.big{font-weight:bold;font-size:18px}
+.small{font-size:13px;opacity:.92}
+.days .big{font-size:16px}
+.primary{width:100%;cursor:pointer;font-family:"Arial Black",Arial,sans-serif;font-size:18px;background:var(--red);color:var(--white);border:3px solid var(--blue);border-radius:12px;padding:13px;min-height:56px;text-transform:uppercase;margin-top:6px}
+.primary.ghost{background:var(--white);color:var(--red);font-size:16px;min-height:50px}
+.primary:disabled{background:#8a8f9c;cursor:not-allowed}
+.link{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;font-size:15px;padding:10px 0 0;min-height:44px}
+label.lbl{display:block;font-weight:bold;margin:10px 0 4px;color:var(--blue)}
+input{font-family:inherit;font-size:18px;width:100%;padding:11px 12px;border:3px solid var(--blue);border-radius:10px;min-height:52px;color:var(--ink);background:var(--white)}
+.sum{background:#eef2ff;border-left:6px solid var(--red);padding:8px 10px;margin:0 0 8px;border-radius:6px;font-size:16px}
+.sum b{font-size:18px}
+.hint{font-size:14px;color:var(--muted);margin:6px 0 0}
+.err{color:var(--red);font-weight:bold;margin:8px 0 0;min-height:1.2em}
+.okmsg{color:var(--blue);font-weight:bold;margin:0 0 12px;background:var(--white);border:3px solid var(--blue);border-radius:10px;padding:8px 10px}
+.done{border-color:var(--red)}
+.done h2{color:var(--blue)}
+.item{border-top:2px dashed var(--blue);padding:10px 0}
+.item:first-child{border-top:0;padding-top:0}
+.item .sum{margin-bottom:6px}
+.foot{text-align:center;margin-top:8px}
+.mine-note{font-size:13px;color:var(--muted);margin:4px 0 0}
+</style>
+</head>
+<body>
+<div class="pole" aria-hidden="true"></div>
+<main class="wrap">
+  <header class="sign">
+    <h1>Барбершоп</h1>
+    <p>ЗАПИСЬ ОНЛАЙН</p>
+  </header>
+
+  <div id="app"></div>
+
+  <section class="step" id="mine" aria-labelledby="mineTitle">
+    <h2 id="mineTitle">Отменить <b>запись</b></h2>
+    <p class="hint">Введите телефон, на который вы записывались, и отмените нужную запись.</p>
+    <label class="lbl" for="lookupPhone">Телефон</label>
+    <input id="lookupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 999 123-45-67">
+    <div id="mineList"></div>
+    <p class="err" id="mineMsg" role="alert"></p>
+  </section>
+
+  <p class="hint foot">Отмена не позже чем за 3 часа до начала. Скидка 10% по вторникам на всё, кроме детской стрижки.</p>
+</main>
+<div class="pole" aria-hidden="true"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- правила салона ---------- */
+var MASTERS = ['Тимур', 'Лена'];
+var WORK = { 'Тимур': [2,3,4,5,6], 'Лена': [4,5,6,0,1] };           // дни недели: 0 вс ... 6 сб
+var WORK_LABEL = { 'Тимур': 'вт – сб', 'Лена': 'чт – пн' };
+var SERVICES = ['Стрижка', 'Борода', 'Стрижка и борода', 'Детская стрижка'];
+var DUR = { 'Стрижка': 45, 'Борода': 30, 'Стрижка и борода': 75, 'Детская стрижка': 30 };
+var BASE = { 'Стрижка': 1500, 'Борода': 900, 'Стрижка и борода': 2200, 'Детская стрижка': 1000 };
+var OPEN = 600, CLOSE = 1200, BREAK_S = 840, BREAK_E = 900;     // в минутах от полуночи
+var STEP = 15, CLEAN = 10, MIN_LEAD = 120, MIN_CANCEL = 180, MAX_DAYS = 14, MAX_ACTIVE = 2, NAME_MAX = 40;
+var DAY_MS = 86400000, MIN_MS = 60000;
+var KEY = 'barbershop-bookings-v1';
+var WD = ['вс','пн','вт','ср','чт','пт','сб'];
+var WD_FULL = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+var MON = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+var MON_G = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
+/* ---------- хранилище ---------- */
+var mem = [];
+function loadAll(){
+  try {
+    var raw = localStorage.getItem(KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return mem.slice(); }
+}
+function saveAll(arr){
+  mem = arr.slice();
+  try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) {}
+}
+
+/* ---------- даты и время ---------- */
+function p2(n){ return (n < 10 ? '0' : '') + n; }
+function parseDate(s){
+  if (typeof s !== 'string') return null;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return null;
+  var y = +m[1], mo = +m[2], d = +m[3];
+  var dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+function keyOf(dt){ return dt.getFullYear() + '-' + p2(dt.getMonth() + 1) + '-' + p2(dt.getDate()); }
+function todayMid(now){ var d = new Date(now); d.setHours(0,0,0,0); return d; }
+function dayOffset(dt, now){ return Math.round((dt - todayMid(now)) / DAY_MS); }
+function toMin(t){
+  var m = /^(\d{2}):(\d{2})$/.exec(t);
+  return m ? (+m[1]) * 60 + (+m[2]) : NaN;
+}
+function fromMin(n){ return p2(Math.floor(n / 60)) + ':' + p2(n % 60); }
+function startTs(dt, min){ return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), Math.floor(min / 60), min % 60).getTime(); }
+function dayLabel(key){
+  var dt = parseDate(key);
+  return dt ? WD_FULL[dt.getDay()] + ', ' + dt.getDate() + ' ' + MON_G[dt.getMonth()] : '';
+}
+
+/* ---------- ввод ---------- */
+function normPhone(raw){
+  if (typeof raw !== 'string') return null;
+  if (/[^\d\s+()\-]/.test(raw)) return null;
+  var d = raw.replace(/\D/g, '');
+  if (d.length === 11 && (d[0] === '7' || d[0] === '8')) d = d.slice(1);
+  else if (d.length !== 10) return null;
+  return '+7' + d;
+}
+function normName(raw){
+  if (typeof raw !== 'string') return { error: 'Укажите имя' };
+  var n = raw.replace(/\s+/g, ' ').trim();
+  if (!n) return { error: 'Укажите имя' };
+  if (n.length > NAME_MAX) return { error: 'Имя должно быть не длиннее 40 символов' };
+  if (!/^[\p{L}][\p{L}\p{M} .'’-]*$/u.test(n)) return { error: 'В имени только буквы, пробел, точка, дефис или апостроф' };
+  return { value: n };
+}
+
+/* ---------- цены ---------- */
+function priceOf(service, date){
+  if (SERVICES.indexOf(service) < 0) return null;
+  var dt = parseDate(date);
+  if (!dt) return null;
+  var base = BASE[service];
+  return (dt.getDay() === 2 && service !== 'Детская стрижка') ? Math.round(base * 0.9) : base;
+}
+
+/* ---------- записи ---------- */
+function conflict(list, master, dateKey, from, to){
+  return list.some(function(b){
+    return !b.cancelled && b.master === master && b.date === dateKey && from < b.endMin + CLEAN && b.startMin < to;
+  });
+}
+// причина, почему слот нельзя занять (null — можно)
+function check(master, service, dateStr, time, now, list){
+  if (MASTERS.indexOf(master) < 0) return 'Выберите мастера';
+  if (SERVICES.indexOf(service) < 0) return 'Выберите услугу';
+  var dt = parseDate(dateStr);
+  if (!dt) return 'Некорректная дата';
+  var off = dayOffset(dt, now);
+  if (off < 0) return 'Эта дата уже прошла';
+  if (off > MAX_DAYS) return 'Записаться можно не дальше чем на 14 дней вперёд';
+  if (WORK[master].indexOf(dt.getDay()) < 0) return 'В этот день мастер не работает';
+  var t = toMin(time);
+  if (isNaN(t) || t < OPEN || t >= CLOSE || t % STEP !== 0) return 'Такого времени нет в расписании';
+  var d = DUR[service];
+  if (t + d > CLOSE) return 'Услуга не успевает до закрытия';
+  if (t < BREAK_E && t + d > BREAK_S) return 'Услуга не успевает до перерыва';
+  if (startTs(dt, t) - now < MIN_LEAD * MIN_MS) return 'Записаться можно не позже чем за 2 часа до начала';
+  if (conflict(list, master, keyOf(dt), t, t + d + CLEAN)) return 'Это время уже занято';
+  return null;
+}
+function slots(master, service, date){
+  var now = Date.now(), list = loadAll(), out = [];
+  if (MASTERS.indexOf(master) < 0 || SERVICES.indexOf(service) < 0 || !parseDate(date)) return [];
+  for (var t = OPEN; t < CLOSE; t += STEP) {
+    var tm = fromMin(t);
+    if (!check(master, service, date, tm, now, list)) out.push(tm);
+  }
+  return out;
+}
+function book(data){
+  try {
+    if (!data || typeof data !== 'object') return { ok: false, error: 'Нет данных для записи' };
+    var now = Date.now(), list = loadAll();
+    var err = check(data.master, data.service, data.date, data.time, now, list);
+    if (err) return { ok: false, error: err };
+    var name = normName(data.name);
+    if (name.error) return { ok: false, error: name.error };
+    var phone = normPhone(data.phone);
+    if (!phone) return { ok: false, error: 'Укажите телефон: 10 цифр, например +7 999 123-45-67' };
+    var active = list.filter(function(b){ return !b.cancelled && b.phone === phone && b.start > now; }).length;
+    if (active >= MAX_ACTIVE) return { ok: false, error: 'На этот номер уже две действующие записи' };
+    var dt = parseDate(data.date), t = toMin(data.time), d = DUR[data.service];
+    var rec = {
+      id: 'b' + now.toString(36) + Math.random().toString(36).slice(2, 7),
+      master: data.master, service: data.service, date: keyOf(dt), time: fromMin(t),
+      startMin: t, endMin: t + d, start: startTs(dt, t),
+      name: name.value, phone: phone, price: priceOf(data.service, data.date), cancelled: false
+    };
+    list.push(rec);
+    saveAll(list);
+    return { ok: true, id: rec.id };
+  } catch (e) {
+    return { ok: false, error: 'Не удалось сохранить запись, попробуйте ещё раз' };
+  }
+}
+function cancel(id){
+  try {
+    var now = Date.now(), list = loadAll();
+    var b = list.filter(function(x){ return x.id === id && !x.cancelled; })[0];
+    if (!b) return { ok: false, error: 'Запись не найдена или уже отменена' };
+    if (b.start - now < MIN_CANCEL * MIN_MS) return { ok: false, error: 'Отменить можно не позже чем за 3 часа до начала' };
+    b.cancelled = true;
+    saveAll(list);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'Не удалось отменить запись, попробуйте ещё раз' };
+  }
+}
+function listActive(){
+  var now = Date.now();
+  return loadAll()
+    .filter(function(b){ return !b.cancelled && b.start > now; })
+    .sort(function(a, b){ return a.start - b.start; })
+    .map(function(b){ return { id: b.id, master: b.master, service: b.service, date: b.date, time: b.time, name: b.name, phone: b.phone, price: b.price }; });
+}
+
+/* ---------- интерфейс ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function priceHtml(service, date){
+  var base = BASE[service], p = date ? priceOf(service, date) : base;
+  return p !== base ? '<s>' + base + ' ₽</s> <b>' + p + ' ₽</b>' : '<b>' + base + ' ₽</b>';
+}
+function bookingLine(b){
+  return '<p class="sum">' + esc(b.master) + ' · ' + esc(b.service) + '<br>' + esc(dayLabel(b.date)) + ', ' + esc(b.time) + '–' + fromMin(b.endMin) + '<br><b>' + b.price + ' ₽</b></p>';
+}
+
+var state = { master: null, service: null, date: null, time: null, name: '', phone: '', done: null, doneMsg: '', msg: '', lookup: '', mineMsg: '' };
+var app = document.getElementById('app');
+
+function render(){
+  var now = Date.now(), h = '';
+  if (state.done) {
+    var found = loadAll().filter(function(x){ return x.id === state.done && !x.cancelled && x.start > now; })[0];
+    if (found) {
+      var can = found.start - now >= MIN_CANCEL * MIN_MS;
+      h += '<section class="step done" aria-labelledby="doneTitle"><h2 id="doneTitle">Вы <b>записаны!</b></h2>' +
+        bookingLine(found) + '<p class="hint">' + esc(found.name) + '</p>' +
+        (can
+          ? '<button class="primary ghost" data-act="cancel-done">Отменить эту запись</button>'
+          : '<p class="hint">Отменить уже нельзя: до начала меньше 3 часов.</p>') +
+        '<button class="link" data-act="close-done">Понятно, закрыть</button></section>';
+    } else {
+      state.done = null;
+    }
+  }
+  if (state.doneMsg && !state.done) h += '<p class="okmsg" role="status">' + esc(state.doneMsg) + '</p>';
+
+  h += '<section class="step" aria-labelledby="s1"><h2 id="s1"><b>1.</b> Мастер</h2><div class="opts">';
+  MASTERS.forEach(function(m){
+    h += '<button class="opt" data-act="master" data-v="' + esc(m) + '" aria-pressed="' + (state.master === m) + '">' +
+      '<span class="big">' + esc(m) + '</span><span class="small">' + WORK_LABEL[m] + '</span></button>';
+  });
+  h += '</div></section>';
+
+  h += '<section class="step" aria-labelledby="s2"><h2 id="s2"><b>2.</b> Услуга</h2><div class="opts one">';
+  SERVICES.forEach(function(s){
+    h += '<button class="opt" data-act="service" data-v="' + esc(s) + '" aria-pressed="' + (state.service === s) + '">' +
+      '<span class="big">' + esc(s) + '</span><span class="small">' + DUR[s] + ' мин · ' + priceHtml(s, state.date) + '</span></button>';
+  });
+  h += '</div></section>';
+
+  var ready = !!(state.master && state.service);
+  h += '<section class="step" aria-labelledby="s3"><h2 id="s3"><b>3.</b> День</h2>';
+  if (!ready) h += '<p class="hint">Сначала выберите мастера и услугу.</p>';
+  h += '<div class="opts days">';
+  var base = new Date(); base.setHours(0,0,0,0);
+  for (var i = 0; i <= MAX_DAYS; i++) {
+    var dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+    var key = keyOf(dt), n = 0, note = '';
+    if (ready) {
+      if (WORK[state.master].indexOf(dt.getDay()) < 0) note = 'выходной';
+      else { n = slots(state.master, state.service, key).length; note = n ? n + ' окон' : 'нет мест'; }
+    }
+    h += '<button class="opt day" data-act="day" data-v="' + key + '" aria-pressed="' + (state.date === key) + '"' + (!ready || n === 0 ? ' disabled' : '') + '>' +
+      '<span class="big">' + WD[dt.getDay()] + '</span><span class="small">' + dt.getDate() + ' ' + MON[dt.getMonth()] + '</span><span class="small">' + note + '</span></button>';
+  }
+  h += '</div></section>';
+
+  h += '<section class="step" aria-labelledby="s4"><h2 id="s4"><b>4.</b> Время</h2>';
+  if (state.date && ready) {
+    var ts = slots(state.master, state.service, state.date);
+    if (!ts.length) h += '<p class="hint">На этот день свободного времени нет. Выберите другой день.</p>';
+    else {
+      h += '<div class="opts times">';
+      ts.forEach(function(t){
+        h += '<button class="opt time" data-act="time" data-v="' + t + '" aria-pressed="' + (state.time === t) + '">' + t + '</button>';
+      });
+      h += '</div>';
+    }
+  } else h += '<p class="hint">Сначала выберите день.</p>';
+  h += '</section>';
+
+  h += '<section class="step" aria-labelledby="s5"><h2 id="s5"><b>5.</b> Ваши данные</h2>';
+  if (state.time) {
+    var p = priceOf(state.service, state.date);
+    h += '<p class="sum">' + esc(state.master) + ' · ' + esc(state.service) + '<br>' + esc(dayLabel(state.date)) + ', ' + state.time +
+      '<br><b>' + p + ' ₽</b>' + (p !== BASE[state.service] ? ' <span class="small">скидка 10%</span>' : '') + '</p>' +
+      '<label class="lbl" for="name">Имя</label>' +
+      '<input id="name" type="text" autocomplete="given-name" placeholder="Как к вам обращаться" value="' + esc(state.name) + '">' +
+      '<label class="lbl" for="phone">Телефон</label>' +
+      '<input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 999 123-45-67" value="' + esc(state.phone) + '">' +
+      '<p class="err" role="alert">' + esc(state.msg) + '</p>' +
+      '<button class="primary" data-act="submit">Записаться</button>';
+  } else h += '<p class="hint">Сначала выберите время.</p>';
+  h += '</section>';
+
+  app.innerHTML = h;
+}
+
+function renderMine(){
+  var box = document.getElementById('mineList'), msg = document.getElementById('mineMsg');
+  var raw = state.lookup.trim(), text = state.mineMsg;
+  if (!raw) { box.innerHTML = ''; msg.textContent = text; return; }
+  var ph = normPhone(raw);
+  if (!ph) { box.innerHTML = ''; msg.textContent = text || 'Введите телефон полностью: 10 цифр'; return; }
+  var now = Date.now();
+  var items = loadAll().filter(function(b){ return !b.cancelled && b.phone === ph && b.start > now; })
+    .sort(function(a, b){ return a.start - b.start; });
+  if (!items.length) box.innerHTML = '<p class="hint">Действующих записей на этот номер нет.</p>';
+  else box.innerHTML = items.map(function(b){
+    var can = b.start - now >= MIN_CANCEL * MIN_MS;
+    return '<div class="item">' + bookingLine(b) +
+      (can ? '<button class="primary ghost" data-act="cancel" data-id="' + esc(b.id) + '">Отменить запись</button>'
+           : '<p class="hint">Отмена недоступна: до начала меньше 3 часов.</p>') + '</div>';
+  }).join('');
+  msg.textContent = text;
+}
+
+function submit(){
+  state.msg = '';
+  var res = book({ master: state.master, service: state.service, date: state.date, time: state.time, name: state.name, phone: state.phone });
+  if (!res.ok) { state.msg = res.error; render(); return; }
+  state.done = res.id; state.doneMsg = '';
+  state.master = state.service = state.date = state.time = null;
+  state.name = ''; state.phone = ''; state.msg = '';
+  render();
+  renderMine();
+  window.scrollTo(0, 0);
+}
+
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
+  switch (act) {
+    case 'master':
+      if (state.master !== v) { state.master = v; state.date = null; state.time = null; }
+      state.msg = ''; break;
+    case 'service':
+      if (state.service !== v) { state.service = v; state.time = null; }
+      state.msg = ''; break;
+    case 'day':
+      if (state.date !== v) { state.date = v; state.time = null; }
+      state.msg = ''; break;
+    case 'time':
+      state.time = v; state.msg = ''; break;
+    case 'submit':
+      submit(); return;
+    case 'cancel-done':
+      var r1 = cancel(state.done);
+      state.doneMsg = r1.ok ? 'Запись отменена.' : r1.error;
+      if (r1.ok) state.done = null;
+      break;
+    case 'close-done':
+      state.done = null; state.doneMsg = ''; break;
+    case 'cancel':
+      var id = el.getAttribute('data-id');
+      var r2 = cancel(id);
+      state.mineMsg = r2.ok ? 'Запись отменена.' : r2.error;
+      if (r2.ok && state.done === id) { state.done = null; state.doneMsg = ''; }
+      render(); renderMine(); return;
+  }
+  render();
+});
+
+app.addEventListener('input', function(e){
+  if (e.target.id === 'name') state.name = e.target.value;
+  if (e.target.id === 'phone') state.phone = e.target.value;
+});
+
+document.getElementById('lookupPhone').addEventListener('input', function(e){
+  state.lookup = e.target.value; state.mineMsg = ''; renderMine();
+});
+
+window.salon = {
+  masters: MASTERS.slice(),
+  services: SERVICES.slice(),
+  slots: slots,
+  price: priceOf,
+  book: book,
+  cancel: cancel,
+  list: listActive
+};
+
+render();
+renderMine();
+})();
+</script>
+</body>
+</html>

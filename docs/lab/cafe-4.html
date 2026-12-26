@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Зерно — кофейня, где всё начинается с зерна</title>
+<meta name="description" content="Кофейня «Зерно»: эспрессо, фильтр, десерты и обжарка небольшими партиями.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#1b110c; --brown:#2e1c13; --coffee:#6f4428; --caramel:#c98a4b;
+  --cream:#f4eadc; --milk:#fbf6ee; --ink:#2a1a10; --muted:#7a6252;
+  --serif:"Cormorant Garamond",Georgia,serif; --sans:"Manrope",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--milk);color:var(--ink);line-height:1.65;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1140px,100% - 40px);margin-inline:auto}
+h1,h2,h3{font-family:var(--serif);line-height:1.08;font-weight:700}
+h2{font-size:clamp(2.2rem,5vw,3.6rem);margin-bottom:14px}
+.kicker{font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;color:var(--caramel);font-weight:700;margin-bottom:12px}
+.lead{max-width:560px;color:var(--muted)}
+section{padding:110px 0;scroll-margin-top:60px}
+:focus-visible{outline:3px solid var(--caramel);outline-offset:3px}
+
+header{position:fixed;inset:0 0 auto;z-index:10;color:var(--cream);transition:background .3s,box-shadow .3s}
+header.solid{background:rgba(27,17,12,.93);backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+nav{display:flex;align-items:center;justify-content:space-between;height:74px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:1.9rem;font-weight:700}
+.bean{display:inline-block;width:18px;height:25px;border-radius:50%;background:var(--caramel);position:relative;transform:rotate(30deg);flex:none}
+.bean::after{content:"";position:absolute;left:5px;top:2px;width:7px;height:21px;border-left:2px solid var(--night);border-radius:50%}
+.links{display:flex;gap:30px;font-size:.92rem;font-weight:500}
+.links a:hover{color:var(--caramel)}
+
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;padding:120px 0 80px;color:var(--cream);
+  background:radial-gradient(circle at 75% 45%,#6b3f22 0,transparent 45%),radial-gradient(circle at 10% 90%,#3d2416 0,transparent 40%),var(--night);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;position:relative;z-index:2}
+h1{font-size:clamp(3.2rem,8vw,6.6rem)}
+h1 em{color:var(--caramel);font-weight:500}
+.hero p.sub{margin:24px 0 36px;max-width:460px;opacity:.8;font-size:1.08rem}
+.btns{display:flex;flex-wrap:wrap;gap:14px}
+.btn{display:inline-block;padding:15px 30px;border-radius:50px;border:1px solid var(--caramel);font-weight:700;font-size:.92rem;transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-3px)}
+.btn.fill{background:var(--caramel);color:var(--night)}
+.status{display:inline-flex;align-items:center;gap:10px;margin-top:34px;font-size:.9rem;opacity:.85}
+.dot{width:9px;height:9px;border-radius:50%;background:#d9695a}
+.dot.on{background:#8fd17f;box-shadow:0 0 0 5px rgba(143,209,127,.18)}
+.cup{width:100%;max-width:460px;justify-self:center}
+.steam path{fill:none;stroke:var(--cream);stroke-width:6;stroke-linecap:round;opacity:0;animation:steam 4s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:1.2s}
+.steam path:nth-child(3){animation-delay:2.4s}
+@keyframes steam{0%{opacity:0;transform:translateY(20px)}45%{opacity:.4}100%{opacity:0;transform:translateY(-30px)}}
+.float{position:absolute;opacity:.35;animation:float 9s ease-in-out infinite;z-index:1}
+@keyframes float{50%{translate:0 -28px;rotate:25deg}}
+
+.marquee{background:var(--caramel);color:var(--night);overflow:hidden;white-space:nowrap;padding:14px 0;font-family:var(--serif);font-size:1.4rem;font-weight:700}
+.marquee div{display:inline-block;animation:run 30s linear infinite}
+.marquee span{padding:0 26px}
+@keyframes run{to{transform:translateX(-50%)}}
+
+.about{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.fact{background:var(--cream);border-radius:24px;padding:30px 24px}
+.fact:nth-child(even){transform:translateY(30px);background:var(--brown);color:var(--cream)}
+.fact b{display:block;font-family:var(--serif);font-size:3rem;line-height:1;color:var(--caramel)}
+.fact span{font-size:.9rem}
+
+#menu{background:var(--cream)}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:34px 0}
+.tabs button{font:700 .9rem var(--sans);padding:11px 24px;border-radius:40px;border:1px solid var(--coffee);background:none;color:var(--coffee);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--coffee);color:var(--milk)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px;list-style:none}
+.items li{background:var(--milk);border-radius:20px;padding:24px 26px;transition:transform .25s,box-shadow .25s;animation:in .45s both}
+.items li:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(46,28,19,.13)}
+.row{display:flex;align-items:baseline;gap:8px}
+.row h3{font-size:1.6rem}
+.row i{flex:1;border-bottom:2px dotted #cdb9a4}
+.row strong{white-space:nowrap;color:var(--coffee)}
+.items p{font-size:.88rem;color:var(--muted);margin-top:6px}
+@keyframes in{from{opacity:0;transform:translateY(16px)}}
+
+#roast{background:var(--night);color:var(--cream)}
+#roast .lead{color:#c8b3a1}
+.roaster{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px;align-items:center;margin-top:50px}
+.bigbean{justify-self:center;width:min(240px,60vw);filter:drop-shadow(0 30px 30px rgba(0,0,0,.6))}
+.bigbean .body{fill:var(--roast,#9a6234);transition:fill .4s}
+input[type=range]{width:100%;accent-color:var(--caramel);cursor:pointer}
+.scale{display:flex;justify-content:space-between;font-size:.82rem;opacity:.65}
+.roaster h3{font-size:2.4rem;margin:28px 0 8px;color:var(--caramel)}
+.meters{margin-top:24px;display:grid;gap:12px}
+.meter{display:grid;grid-template-columns:100px 1fr;align-items:center;font-size:.88rem}
+.meter div{height:8px;border-radius:8px;background:#3d2a1f;overflow:hidden}
+.meter span{display:block;height:100%;background:var(--caramel);transition:width .4s}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:50px;counter-reset:s}
+.step{border-top:2px solid var(--caramel);padding-top:22px;counter-increment:s}
+.step::before{content:"0" counter(s);font-family:var(--serif);font-size:2.4rem;color:var(--caramel)}
+.step h3{font-size:1.7rem;margin:6px 0 8px}
+.step p{font-size:.9rem;color:var(--muted)}
+
+#visit{background:var(--brown);color:var(--cream)}
+.visit{display:grid;grid-template-columns:1fr 1fr;gap:60px}
+table{width:100%;border-collapse:collapse;margin-top:26px}
+td{padding:13px 0;border-bottom:1px solid rgba(244,234,220,.15)}
+td:last-child{text-align:right}
+tr.today{color:var(--caramel);font-weight:700}
+.card{background:var(--cream);color:var(--ink);border-radius:28px;padding:40px;align-self:center}
+.card h3{font-size:2rem;margin-bottom:18px}
+.card dt{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:18px}
+.card dd{font-weight:700}
+.note{font-size:.78rem;color:var(--muted);margin-top:22px}
+footer{background:var(--night);color:#a9917e;text-align:center;padding:40px 20px;font-size:.85rem}
+footer .logo{justify-content:center;color:var(--cream);margin-bottom:8px}
+
+.js .reveal{opacity:0;transform:translateY(34px);transition:opacity .8s,transform .8s}
+.js .reveal.show{opacity:1;transform:none}
+
+@media(max-width:860px){
+  .hero .wrap,.about,.roaster,.visit{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .cup{max-width:320px}
+  section{padding:80px 0}
+  .links{gap:16px;font-size:.82rem}
+}
+@media(max-width:520px){
+  nav{flex-direction:column;justify-content:center;gap:2px}
+  .logo{font-size:1.5rem}
+  .items{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .card{padding:28px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .js .reveal{opacity:1;transform:none}
+  .steam path{opacity:.3}
+}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <nav class="wrap" aria-label="Основная навигация">
+    <a class="logo" href="#top"><span class="bean"></span>Зерно</a>
+    <div class="links">
+      <a href="#about">О нас</a><a href="#menu">Меню</a><a href="#roast">Обжарка</a><a href="#visit">Визит</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+<div class="hero">
+  <span class="bean float" style="left:6%;top:18%"></span>
+  <span class="bean float" style="left:48%;top:12%;animation-delay:-3s;scale:1.6"></span>
+  <span class="bean float" style="left:42%;bottom:12%;animation-delay:-5s"></span>
+  <span class="bean float" style="right:6%;top:22%;animation-delay:-2s;scale:2"></span>
+  <span class="bean float" style="right:12%;bottom:10%;animation-delay:-7s;scale:1.4"></span>
+  <div class="wrap">
+    <div>
+      <p class="kicker">Кофейня и обжарка</p>
+      <h1>Всё начинается с&nbsp;<em>зерна</em></h1>
+      <p class="sub">Обжариваем небольшими партиями, мелем перед каждой чашкой и никуда вас не торопим.</p>
+      <div class="btns">
+        <a class="btn fill" href="#menu">Смотреть меню</a>
+        <a class="btn" href="#visit">Как нас найти</a>
+      </div>
+      <p class="status"><span class="dot" id="dot"></span><span id="status">Ежедневно ждём в гости</span></p>
+    </div>
+
+    <svg class="cup" viewBox="0 0 440 440" role="img" aria-label="Чашка горячего капучино">
+      <defs>
+        <linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#fbf6ee"/><stop offset="1" stop-color="#cdb49a"/></linearGradient>
+        <radialGradient id="coffee"><stop offset="0" stop-color="#b9763f"/><stop offset="1" stop-color="#5a321b"/></radialGradient>
+      </defs>
+      <g class="steam">
+        <path d="M165 150c-30-30 30-50 0-90"/>
+        <path d="M215 140c-30-35 30-60 0-105"/>
+        <path d="M265 150c-30-30 30-50 0-90"/>
+      </g>
+      <ellipse cx="215" cy="385" rx="185" ry="32" fill="#000" opacity=".3"/>
+      <ellipse cx="215" cy="365" rx="180" ry="38" fill="url(#cg)"/>
+      <ellipse cx="215" cy="360" rx="112" ry="20" fill="#b99c80"/>
+      <path d="M325 215c95-20 90 105-25 103" fill="none" stroke="url(#cg)" stroke-width="26" stroke-linecap="round"/>
+      <path d="M85 190h260c0 110-55 175-130 175S85 300 85 190z" fill="url(#cg)"/>
+      <ellipse cx="215" cy="190" rx="130" ry="36" fill="#fbf6ee"/>
+      <ellipse cx="215" cy="192" rx="115" ry="28" fill="url(#coffee)"/>
+      <path d="M215 212c-25-8-62-20-47-33 13-10 38-5 47 5 9-10 34-15 47-5 15 13-22 25-47 33z" fill="#f1dcc0"/>
+      <path d="M215 210v-25" stroke="#b9763f" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>
+
+<div class="marquee" aria-hidden="true">
+  <div><span>Эспрессо</span>✦<span>Фильтр</span>✦<span>Флэт уайт</span>✦<span>Раф</span>✦<span>Колд брю</span>✦<span>Свежая выпечка</span>✦<span>Эспрессо</span>✦<span>Фильтр</span>✦<span>Флэт уайт</span>✦<span>Раф</span>✦<span>Колд брю</span>✦<span>Свежая выпечка</span>✦</div>
+</div>
+
+<section id="about">
+  <div class="wrap about">
+    <div class="reveal">
+      <p class="kicker">О нас</p>
+      <h2>Маленькое место с&nbsp;большим вниманием к&nbsp;вкусу</h2>
+      <p class="lead">«Зерно» — это тёплый свет, запах свежей обжарки и бариста, который подскажет сорт под настроение. Заходите на пять минут за эспрессо или на весь вечер с книгой и ноутбуком.</p>
+    </div>
+    <div class="facts reveal">
+      <div class="fact"><b>18 г</b><span>зерна в двойном эспрессо</span></div>
+      <div class="fact"><b>93°</b><span>температура воды для заваривания</span></div>
+      <div class="fact"><b>12 ч</b><span>настаиваем колд брю</span></div>
+      <div class="fact"><b>7 дней</b><span>в неделю открыты для вас</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="menu">
+  <div class="wrap">
+    <p class="kicker">Меню</p>
+    <h2>Выберите своё</h2>
+    <p class="lead">Любой молочный напиток приготовим на овсяном, миндальном или кокосовом молоке.</p>
+    <div class="tabs" role="tablist" aria-label="Разделы меню">
+      <button role="tab" id="t0" aria-controls="items" aria-selected="true">Классика</button>
+      <button role="tab" id="t1" aria-controls="items" aria-selected="false" tabindex="-1">Авторские</button>
+      <button role="tab" id="t2" aria-controls="items" aria-selected="false" tabindex="-1">Холодные</button>
+      <button role="tab" id="t3" aria-controls="items" aria-selected="false" tabindex="-1">К кофе</button>
+    </div>
+    <ul class="items" id="items" role="tabpanel" aria-labelledby="t0"></ul>
+  </div>
+</section>
+
+<section id="roast">
+  <div class="wrap">
+    <p class="kicker">Обжарка</p>
+    <h2>Подвиньте ползунок</h2>
+    <p class="lead">Степень обжарки меняет характер чашки. Найдите ту, что ближе вам.</p>
+    <div class="roaster">
+      <svg class="bigbean" viewBox="0 0 200 270" aria-hidden="true">
+        <ellipse class="body" cx="100" cy="135" rx="95" ry="130"/>
+        <ellipse cx="65" cy="80" rx="22" ry="40" fill="#fff" opacity=".1" transform="rotate(30 65 80)"/>
+        <path d="M112 14C50 80 150 170 88 256" fill="none" stroke="#1b0e07" stroke-width="12" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <input type="range" id="range" min="0" max="2" step="1" value="1" aria-label="Степень обжарки">
+        <div class="scale"><span>Светлая</span><span>Средняя</span><span>Тёмная</span></div>
+        <div aria-live="polite"><h3 id="rname"></h3><p id="rtext"></p></div>
+        <div class="meters">
+          <div class="meter">Кислотность<div><span id="m0"></span></div></div>
+          <div class="meter">Сладость<div><span id="m1"></span></div></div>
+          <div class="meter">Горчинка<div><span id="m2"></span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">От мешка до чашки</p>
+    <h2>Путь одного зерна</h2>
+    <div class="steps">
+      <div class="step reveal"><h3>Отбор</h3><p>Берём арабику из Эфиопии, Колумбии и Бразилии и пробуем каждый новый лот.</p></div>
+      <div class="step reveal"><h3>Обжарка</h3><p>Малые партии, свой профиль для каждого сорта.</p></div>
+      <div class="step reveal"><h3>Отдых</h3><p>Даём зерну несколько дней, чтобы вкус раскрылся полностью.</p></div>
+      <div class="step reveal"><h3>Чашка</h3><p>Мелем под заказ и настраиваем помол каждое утро.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="visit">
+  <div class="wrap visit">
+    <div class="reveal">
+      <p class="kicker">Визит</p>
+      <h2>Заходите на чашку</h2>
+      <table aria-label="Часы работы">
+        <tr data-d="1 2 3 4 5"><td>Понедельник — пятница</td><td>08:00 – 22:00</td></tr>
+        <tr data-d="6 0"><td>Суббота и воскресенье</td><td>09:00 – 23:00</td></tr>
+      </table>
+    </div>
+    <div class="card reveal">
+      <h3>Как нас найти</h3>
+      <dl>
+        <dt>Адрес</dt><dd>ул. Примерная, 1</dd>
+        <dt>Телефон</dt><dd>+7 (000) 000-00-00</dd>
+        <dt>Почта</dt><dd>hello@zerno.example</dd>
+      </dl>
+      <p class="note">Адрес, телефон и почта — образцы. Замените их на настоящие перед публикацией.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="logo"><span class="bean"></span>Зерно</div>
+  <p>© <span id="year">2026</span> Кофейня «Зерно». Сварено с любовью.</p>
+</footer>
+
+<script>
+document.documentElement.classList.add('js');
+
+const menu = [
+  [['Эспрессо','180','Плотный и яркий, 36 мл'],['Американо','200','Эспрессо и горячая вода, 250 мл'],['Капучино','260','Эспрессо и бархатная молочная пена, 250 мл'],['Латте','280','Мягкий и молочный, 350 мл'],['Флэт уайт','290','Двойной эспрессо и тонкая пенка, 200 мл'],['Фильтр-кофе','220','Сорт дня, 300 мл']],
+  [['Раф «Зерно»','340','Сливки, тростниковый сахар и ваниль'],['Латте халва','360','Подсолнечная халва и морская соль'],['Капучино кардамон','320','Свежемолотый кардамон и мёд'],['Мокка апельсин','350','Тёмный шоколад и цедра']],
+  [['Колд брю','290','12 часов холодного настаивания'],['Эспрессо-тоник','320','Тоник, лёд, эспрессо и грейпфрут'],['Айс латте','300','Холодное молоко, лёд и эспрессо'],['Бамбл','330','Апельсиновый сок, карамель и эспрессо']],
+  [['Круассан','210','Сливочный, печём каждое утро'],['Булочка с корицей','230','Со сливочной глазурью'],['Чизкейк','320','Нежный, с ягодным соусом'],['Банановый хлеб','240','С грецким орехом']]
+];
+
+const list = document.getElementById('items');
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function showTab(n){
+  tabs.forEach((t,i) => { t.setAttribute('aria-selected', i===n); t.tabIndex = i===n ? 0 : -1; });
+  list.setAttribute('aria-labelledby', 't'+n);
+  list.innerHTML = menu[n].map(([name,price,desc],i) =>
+    `<li style="animation-delay:${i*60}ms"><div class="row"><h3>${name}</h3><i></i><strong>${price} ₽</strong></div><p>${desc}</p></li>`).join('');
+}
+tabs.forEach((t,i) => {
+  t.addEventListener('click', () => showTab(i));
+  t.addEventListener('keydown', e => {
+    const step = {ArrowRight:1, ArrowLeft:-1}[e.key];
+    if(!step) return;
+    const n = (i+step+tabs.length) % tabs.length;
+    showTab(n); tabs[n].focus();
+  });
+});
+showTab(0);
+
+const roasts = [
+  {name:'Светлая', color:'#b98450', text:'Ягоды, цитрус и цветочные ноты. Лучше всего раскрывается в фильтре.', m:[90,55,20]},
+  {name:'Средняя', color:'#84502c', text:'Карамель, орех и молочный шоколад. Баланс на каждый день.', m:[55,90,50]},
+  {name:'Тёмная', color:'#4a2a1a', text:'Горький шоколад и дымок, плотное тело. Хороша с молоком.', m:[20,45,90]}
+];
+const range = document.getElementById('range');
+function roast(){
+  const r = roasts[range.value];
+  document.getElementById('roast').style.setProperty('--roast', r.color);
+  document.getElementById('rname').textContent = r.name + ' обжарка';
+  document.getElementById('rtext').textContent = r.text;
+  range.setAttribute('aria-valuetext', r.name);
+  r.m.forEach((v,i) => document.getElementById('m'+i).style.width = v+'%');
+}
+range.addEventListener('input', roast);
+roast();
+
+// Часы работы считаются по времени на устройстве посетителя
+function openStatus(){
+  const now = new Date(), day = now.getDay(), h = now.getHours();
+  const weekend = d => d===0 || d===6;
+  const open = weekend(day) ? 9 : 8, close = weekend(day) ? 23 : 22;
+  const isOpen = h>=open && h<close;
+  const next = h<open ? open : (weekend((day+1)%7) ? 9 : 8);
+  document.getElementById('dot').classList.toggle('on', isOpen);
+  document.getElementById('status').textContent = isOpen
+    ? `Сейчас открыто — до ${close}:00`
+    : `Сейчас закрыто — откроемся ${h<open ? 'сегодня' : 'завтра'} в ${next}:00`;
+  document.querySelectorAll('tr[data-d]').forEach(tr =>
+    tr.classList.toggle('today', tr.dataset.d.split(' ').includes(String(day))));
+}
+openStatus();
+setInterval(openStatus, 60000);
+document.getElementById('year').textContent = new Date().getFullYear();
+
+const header = document.getElementById('top');
+const onScroll = () => header.classList.toggle('solid', scrollY > 30);
+addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+const reveals = document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window){
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if(e.isIntersecting){ e.target.classList.add('show'); io.unobserve(e.target); }
+  }), {threshold:.12});
+  reveals.forEach(el => io.observe(el));
+} else reveals.forEach(el => el.classList.add('show'));
+</script>
+</body>
+</html>

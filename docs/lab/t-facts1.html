@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Зерно, кофейня во дворе</title>
+<meta name="description" content="Маленькая кофейня во дворе: шесть мест и окно на вынос. Открыто с 8 до 20, в среду с 12.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;600&display=swap" rel="stylesheet">
+<!-- Адреса в исходных данных не было. Когда он появится, добавьте его в .lede и в .bye. -->
+<style>
+:root{
+  --teal:#17342d; --lamp:#ffd27a; --raw:#c8d29c; --red:#d2402b; --milk:#fff6e0;
+  --wall:#e8b34b; --ink:#17342d; --sun:1; --glow:0;
+  --pad:clamp(20px,4.5vw,72px);
+  --display:"Dela Gothic One","Arial Black",sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:400 18px/1.5 "Golos Text",system-ui,sans-serif;color:var(--teal);background:var(--teal);overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+h1,h2,.big{font-family:var(--display);font-weight:400;line-height:1.08;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,64px)}
+
+/* ---------- двор ---------- */
+.yard{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+.wall{position:relative;flex:1;overflow:hidden;background:var(--wall);color:var(--ink);isolation:isolate}
+.sunbeam{position:absolute;z-index:-1;top:-10%;bottom:-10%;left:34%;width:34vw;background:#fff3c4;
+  opacity:calc(var(--sun)*.36);transform:translateX(var(--beam,0)) skewX(var(--skew,0deg))}
+.sunbeam::after{content:"";position:absolute;inset:0 -14vw 0 auto;width:9vw;background:inherit}
+.words{position:relative;z-index:2;padding:clamp(20px,5svh,56px) var(--pad) 0;pointer-events:none}
+h1{font-size:min(12vw,27svh);line-height:.95;margin-left:-.04em}
+.lede{font-size:clamp(18px,1.5vw,23px);line-height:1.4;max-width:21em;margin-top:.9em}
+.state{font-weight:600;font-size:clamp(18px,1.5vw,23px);line-height:1.4;margin-top:.8em;max-width:19em;min-height:2.8em}
+.scene{position:absolute;z-index:1;bottom:0;left:70%;height:min(72svh,720px);aspect-ratio:1600/620;transform:translateX(-50%);overflow:visible;pointer-events:none}
+.fade{transition:opacity .5s}
+.off{opacity:0}
+.shutter{transform-box:fill-box;transform-origin:0 0;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.open .shutter{transform:scaleY(.07)}
+.glow{opacity:var(--glow)}
+.dusk{opacity:calc(var(--glow)*.42)}
+.tail{animation:wag .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:100% 100%}
+.puff{animation:puff 4s linear infinite;transform-box:fill-box;transform-origin:center}
+.puff:nth-child(2){animation-delay:-1.3s}.puff:nth-child(3){animation-delay:-2.6s}
+.leaves{animation:sway 6s ease-in-out infinite alternate;opacity:calc(var(--sun)*.13)}
+@keyframes wag{from{transform:rotate(-9deg)}to{transform:rotate(12deg)}}
+@keyframes puff{0%{transform:translate(0,0) scale(.4);opacity:0}20%{opacity:.75}100%{transform:translate(46px,-150px) scale(1.9);opacity:0}}
+@keyframes sway{from{transform:translate(0,0)}to{transform:translate(14px,7px)}}
+
+/* ---------- полоса времени ---------- */
+.clock{background:var(--teal);color:var(--milk);padding:18px var(--pad) 20px;display:grid;grid-template-columns:auto 1fr auto;gap:8px 36px;align-items:center}
+.days{display:flex;gap:6px}
+.days button,.now{border:2px solid transparent;background:none;padding:9px 14px;border-radius:8px;min-height:44px;white-space:nowrap}
+.days button:hover,.now:hover{border-color:#ffffff55}
+.days button[aria-pressed=true]{background:var(--lamp);color:var(--teal);font-weight:600}
+.now{border-color:#ffffff55}
+.track{position:relative;height:66px;--t:30px}
+.track .line,.track .hours{position:absolute;top:18px;height:10px;border-radius:5px}
+.track .line{left:0;right:0;background:#ffffff26}
+.track .hours{left:calc(var(--t)/2 + (100% - var(--t))*var(--from));right:calc(var(--t)/2 + (100% - var(--t))*(1 - 20/24));background:var(--lamp);transition:left .4s}
+.mark{position:absolute;top:40px;font-size:16px;transform:translateX(-50%);transition:left .4s;font-variant-numeric:tabular-nums}
+.mark.a{left:calc(var(--t)/2 + (100% - var(--t))*var(--from))}
+.mark.b{left:calc(var(--t)/2 + (100% - var(--t))*20/24)}
+input[type=range]{-webkit-appearance:none;appearance:none;position:absolute;inset:0 0 auto;width:100%;height:46px;background:none;margin:0;cursor:grab;color:var(--milk)}
+input[type=range]:active{cursor:grabbing}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--milk);border:7px solid var(--red)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;box-sizing:border-box;border-radius:50%;background:var(--milk);border:7px solid var(--red)}
+input[type=range]::-moz-range-track{background:none}
+
+/* ---------- среда ---------- */
+.roast{background:var(--raw);padding:clamp(64px,10vw,130px) var(--pad);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px clamp(32px,6vw,100px);align-items:center;overflow:hidden}
+.roast p{max-width:29em;margin-top:1.2em}
+.hold{margin-top:30px;border:0;border-radius:12px;background:var(--teal);color:var(--milk);font-weight:600;font-size:20px;padding:20px 30px;min-width:min(100%,290px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s}
+.hold:hover{background:#21493f}
+.hold.down{transform:scale(.96);background:var(--red)}
+.roast .say{font-weight:600;min-height:4.5em;margin-top:22px;max-width:25em}
+.pan{position:relative}
+.pan svg{display:block;width:100%;max-width:580px;margin:auto;overflow:visible}
+.pop{position:absolute;font-family:var(--display);font-size:clamp(18px,2vw,28px);pointer-events:none;animation:pop .7s ease-out forwards}
+@keyframes pop{0%{transform:scale(.5);opacity:0}25%{transform:scale(1.1);opacity:1}100%{transform:translateY(-34px);opacity:0}}
+
+/* ---------- окно ---------- */
+.menu{background:var(--lamp);padding:clamp(64px,9vw,120px) 0 0}
+.menu h2,.sum{padding:0 var(--pad)}
+.sill{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 var(--pad);margin-top:clamp(24px,4vw,56px);position:relative}
+.sill::after{content:"";position:absolute;left:0;right:0;top:var(--shelf);height:20px;background:var(--teal)}
+.menu{--draw:clamp(180px,22vw,310px);--shelf:var(--draw)}
+.item{position:relative;border:0;background:none;padding:0 0 24px;text-align:left;display:block}
+.item svg{display:block;height:var(--draw);width:100%;overflow:visible;transition:transform .25s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 100%}
+.item:hover svg{transform:translateY(-8px)}
+.item:active svg{transform:scale(1.03,.95)}
+.item .name{display:block;margin-top:42px;font-size:clamp(18px,1.7vw,25px);line-height:1.25}
+.item .price{display:block;font-family:var(--display);font-size:clamp(26px,3.6vw,54px);line-height:1.25;white-space:nowrap}
+.count{position:absolute;top:0;right:12%;min-width:46px;height:46px;border-radius:23px;padding:0 12px;background:var(--red);color:#fff;font-weight:600;font-size:20px;line-height:46px;text-align:center}
+.count:empty{display:none}
+.sum{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;min-height:104px;padding-top:12px;padding-bottom:36px;font-size:20px}
+.sum button{background:none;border:0;text-decoration:underline;text-underline-offset:4px;padding:10px 0}
+
+/* ---------- прощание ---------- */
+.bye{background:var(--teal);color:var(--milk);padding:clamp(64px,9vw,120px) var(--pad) 0;display:grid;grid-template-columns:1fr auto;gap:40px;align-items:end}
+.bye>div{padding-bottom:clamp(48px,7vw,96px)}
+.bye dl{display:grid;grid-template-columns:auto 1fr;gap:4px 28px;margin-top:32px;font-size:clamp(18px,1.7vw,24px);font-variant-numeric:tabular-nums}
+.bye dd{margin:0;font-weight:600}
+.bye svg{width:clamp(180px,25vw,360px);display:block;overflow:visible}
+
+@media (max-width:1000px){.scene{height:min(60svh,62vw);left:60%}}
+@media (max-width:760px){
+  h1{font-size:21vw}
+  .wall{padding-bottom:350px}
+  .scene{height:350px;left:43%}
+  .words{padding-top:24px}
+  .lede{margin-top:.6em}
+  .state{margin-top:.5em}
+  .clock{grid-template-columns:1fr auto;padding-top:14px}
+  .track{grid-column:1/-1;grid-row:1}
+  .days button,.now{padding:9px 12px}
+  .sunbeam{width:60vw}
+  .roast{grid-template-columns:minmax(0,1fr)}
+  .pan{order:-1}.pan svg{max-width:310px}
+  .hold{width:100%}
+  .menu{--draw:128px}
+  .item .name{font-size:16px;margin-top:36px;padding-right:8px;min-height:2.5em}
+  .count{right:4%}
+  .bye{grid-template-columns:1fr;gap:0}
+  .bye>div{padding-bottom:36px}
+  .bye svg{justify-self:end;margin-right:12px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.puff{opacity:.5}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="dog">
+      <path class="tail" d="M12-8C-12-4-26-20-23-38" fill="none" stroke="#8a4a26" stroke-width="11" stroke-linecap="round"/>
+      <path d="M8 0C-8-34 14-66 38-88L68-80C74-50 72-22 78 0Z" fill="#a85c30"/>
+      <path d="M56-64C52-40 54-20 50 0H82C82-7 74-9 71-10C73-30 72-46 70-66Z" fill="#bb6d3c"/>
+      <path d="M34-84C32-112 50-125 70-121C81-118 85-111 104-107C111-104 110-92 102-90C88-86 80-75 66-73C50-71 36-74 34-84Z" fill="#a85c30"/>
+      <path d="M50-119C34-114 28-92 36-76C48-80 57-98 57-115Z" fill="#6f381b"/>
+      <path d="M38-79C48-72 60-71 69-74" fill="none" stroke="#d2402b" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="75" cy="-106" r="3.4" fill="#1e1512"/><circle cx="106" cy="-102" r="5" fill="#1e1512"/>
+    </g>
+  </defs>
+</svg>
+
+<main>
+<section class="yard" id="yard">
+  <div class="wall">
+    <div class="sunbeam"></div>
+    <div class="words">
+      <h1>Зерно</h1>
+      <p class="lede">Маленькая кофейня во дворе. Шесть мест и окно на вынос.</p>
+      <p class="state" id="state" aria-live="polite">Открыто с 8 до 20, в среду с 12.</p>
+    </div>
+
+    <svg class="scene" viewBox="-800 0 1600 620" role="img" aria-label="Двор: окно кофейни, у окна сосед с собакой и студенты">
+      <defs>
+        <radialGradient id="g"><stop offset="0" stop-color="#ffd98c" stop-opacity=".85"/><stop offset="1" stop-color="#ffd98c" stop-opacity="0"/></radialGradient>
+        <pattern id="slats" width="20" height="18" patternUnits="userSpaceOnUse"><rect width="20" height="18" fill="#2a5a4e"/><rect width="20" height="3" fill="#17342d"/></pattern>
+      </defs>
+
+      <g class="leaves" id="leaves" fill="#17342d"></g>
+      <rect x="-4000" y="478" width="8000" height="90" fill="#17342d" opacity=".16"/>
+      <ellipse class="glow" cx="0" cy="250" rx="520" ry="380" fill="url(#g)"/>
+
+      <!-- труба: дымит, когда жарят -->
+      <path d="M-196 210H-222V70" fill="none" stroke="#17342d" stroke-width="18" stroke-linejoin="round"/>
+      <path d="M-240 66H-204" stroke="#17342d" stroke-width="10"/>
+      <g id="smoke" class="fade off" fill="#fff6e0">
+        <circle class="puff" cx="-222" cy="44" r="22"/><circle class="puff" cx="-222" cy="44" r="22"/><circle class="puff" cx="-222" cy="44" r="22"/>
+      </g>
+
+      <!-- окно -->
+      <rect x="-186" y="114" width="372" height="300" fill="#17342d"/>
+      <rect x="-166" y="130" width="332" height="270" fill="#ffd27a"/>
+      <g fill="#c9853a">
+        <rect x="-166" y="204" width="150" height="8"/>
+        <rect x="-150" y="160" width="28" height="44" rx="3" fill="#d2402b"/><rect x="-114" y="168" width="28" height="36" rx="3" fill="#17342d"/><rect x="-78" y="160" width="28" height="44" rx="3" fill="#fff6e0"/>
+      </g>
+      <g><!-- ростер -->
+        <rect x="-148" y="318" width="112" height="82" fill="#6b3a1e"/>
+        <circle cx="-92" cy="318" r="46" fill="#3a2318"/><circle cx="-92" cy="318" r="28" fill="#a8652f"/>
+        <path d="M-124 278L-134 244H-92L-104 274Z" fill="#6b3a1e"/>
+      </g>
+      <g><!-- хозяин -->
+        <path d="M30 400C28 330 44 298 86 296C128 298 144 330 142 400Z" fill="#fff6e0"/>
+        <path d="M54 400V338H118V400Z" fill="#d2402b"/><path d="M60 340L70 298M112 340L102 298" stroke="#d2402b" stroke-width="7"/>
+        <rect x="76" y="276" width="20" height="28" fill="#dba27c"/>
+        <circle cx="86" cy="256" r="29" fill="#e8b48e"/>
+        <path d="M57 254C54 222 74 218 88 219C108 219 119 230 115 252C104 246 98 238 92 236C80 242 68 242 57 254Z" fill="#3a2318"/>
+        <path d="M66 264C68 290 82 292 88 292C100 291 108 284 108 262C98 272 78 274 66 264Z" fill="#3a2318"/>
+        <circle cx="76" cy="256" r="3" fill="#1e1512"/><circle cx="96" cy="256" r="3" fill="#1e1512"/>
+      </g>
+      <g class="shutter"><rect x="-166" y="130" width="332" height="270" fill="url(#slats)"/></g>
+      <rect x="-212" y="400" width="424" height="18" rx="2" fill="#8a4a26"/>
+      <g class="fade crowd"><path d="M-8 372H24L20 400H-4Z" fill="#fff6e0"/><rect x="-10" y="367" width="36" height="7" rx="2" fill="#17342d"/></g>
+
+      <!-- лампа -->
+      <path d="M0 114V84H0" stroke="#17342d" stroke-width="6"/><path d="M-34 88C-30 62 30 62 34 88Z" fill="#17342d"/><circle cx="0" cy="92" r="10" fill="#fff0c0"/>
+
+      <!-- дверь -->
+      <rect x="250" y="176" width="154" height="392" fill="#17342d"/><rect x="264" y="190" width="126" height="378" fill="#2a5a4e"/>
+      <rect x="282" y="210" width="90" height="190" fill="#17342d"/><rect class="glow" x="282" y="210" width="90" height="190" fill="#ffd27a"/>
+      <rect x="290" y="268" width="74" height="66" rx="4" fill="#fff6e0"/>
+      <text x="327" y="303" text-anchor="middle" font-family="Dela Gothic One,Arial Black,sans-serif" font-size="32" fill="#17342d">6</text>
+      <text x="327" y="324" text-anchor="middle" font-family="Golos Text,sans-serif" font-weight="600" font-size="16" fill="#17342d">мест</text>
+      <circle cx="278" cy="430" r="7" fill="#ffd27a"/>
+
+      <!-- земля -->
+      <rect x="-4000" y="560" width="8000" height="80" fill="#5d5a50"/><rect x="236" y="552" width="182" height="14" fill="#8b867a"/>
+
+      <!-- студентка у окна -->
+      <g class="fade" id="student" transform="translate(196 572)">
+        <path d="M-12-94V-10M12-94V-10" stroke="#2b3a63" stroke-width="21"/><path d="M-26-4H-2M-2-4H24" stroke="#fff6e0" stroke-width="13" stroke-linecap="round"/>
+        <path d="M18-180C50-184 54-104 24-102Z" fill="#17342d"/>
+        <path d="M-34-84C-38-150-32-190 0-192C32-190 36-150 34-84Z" fill="#6d8f3f"/>
+        <path d="M-10-168L-50-142" stroke="#5a7833" stroke-width="18" stroke-linecap="round"/>
+        <path d="M-68-168H-44L-47-136H-65Z" fill="#fff6e0"/>
+        <path d="M28-222C32-190 26-172 14-170L4-196Z" fill="#6f381b"/>
+        <circle cx="-2" cy="-216" r="25" fill="#e8b48e"/><path d="M-22-228C-14-250 28-250 28-216C28-204 22-196 14-194C14-214 0-222-22-228Z" fill="#6f381b"/>
+        <circle cx="-16" cy="-214" r="2.8" fill="#1e1512"/>
+      </g>
+
+      <!-- студенты на лавке -->
+      <g class="fade" id="bench" transform="translate(-440 574)">
+        <path d="M-108-58H112M-86-54V0M90-54V0" stroke="#8a4a26" stroke-width="13" stroke-linecap="round"/>
+        <g id="sit1" transform="translate(-52 0)">
+          <path d="M0-72H44V-8" fill="none" stroke="#2b3a63" stroke-width="22" stroke-linejoin="round"/><path d="M40-4H62" stroke="#fff6e0" stroke-width="12" stroke-linecap="round"/>
+          <path d="M-24-62C-30-130-20-160 2-162C26-158 26-120 22-62Z" fill="#d2402b"/>
+          <circle cx="6" cy="-186" r="24" fill="#c98a5e"/><path d="M-18-184C-22-216 20-220 28-198C12-202 0-196-4-180C-6-172-16-172-18-184Z" fill="#1e1512"/>
+          <path d="M4-134L42-108" stroke="#a93020" stroke-width="16" stroke-linecap="round"/><path d="M30-94L62-122L70-112L40-84Z" fill="#fff6e0"/><circle cx="20" cy="-184" r="2.6" fill="#1e1512"/>
+        </g>
+        <g transform="translate(54 0)">
+          <path d="M0-72H42V-8" fill="none" stroke="#3a2318" stroke-width="22" stroke-linejoin="round"/><path d="M38-4H60" stroke="#fff6e0" stroke-width="12" stroke-linecap="round"/>
+          <path d="M-24-62C-30-130-20-160 2-162C26-158 26-120 22-62Z" fill="#fff6e0"/>
+          <circle cx="4" cy="-186" r="24" fill="#e8b48e"/><path d="M-21-186C-21-214 27-216 28-190Z" fill="#2b3a63"/><path d="M24-190H42" stroke="#2b3a63" stroke-width="6" stroke-linecap="round"/>
+          <path d="M4-134L36-124" stroke="#ddd0b0" stroke-width="16" stroke-linecap="round"/><path d="M34-146H56L53-116H37Z" fill="#17342d"/><circle cx="18" cy="-180" r="2.6" fill="#1e1512"/>
+        </g>
+      </g>
+
+      <!-- сосед с собакой -->
+      <g class="fade crowd">
+        <path d="M-236 460C-200 540-150 520-106 498" fill="none" stroke="#d2402b" stroke-width="4"/>
+        <g transform="translate(-232 576)">
+          <path d="M-13-96V-10M12-96V-10" stroke="#3a2318" stroke-width="22"/><path d="M-18-4H4M8-4H32" stroke="#1e1512" stroke-width="13" stroke-linecap="round"/>
+          <path d="M-40-76C-44-150-36-198 0-200C36-198 42-150 40-76Z" fill="#2b3a63"/>
+          <path d="M-8-170L-4-116" stroke="#223052" stroke-width="19" stroke-linecap="round"/><path d="M16-172L56-166" stroke="#223052" stroke-width="19" stroke-linecap="round"/><circle cx="66" cy="-166" r="9" fill="#e8b48e"/><circle cx="-4" cy="-110" r="9" fill="#e8b48e"/>
+          <circle cx="4" cy="-224" r="26" fill="#e8b48e"/><path d="M-24-226C-24-262 32-262 32-230Z" fill="#d2402b"/><path d="M-26-230H34" stroke="#a93020" stroke-width="9" stroke-linecap="round"/>
+          <circle cx="20" cy="-218" r="2.8" fill="#1e1512"/>
+        </g>
+        <use href="#dog" transform="translate(-154 578)"/>
+      </g>
+      <rect class="dusk" x="-4000" y="560" width="8000" height="80" fill="#0d1230"/>
+    </svg>
+  </div>
+
+  <div class="clock">
+    <div class="days" role="group" aria-label="День">
+      <button type="button" data-wed="0" aria-pressed="true">Обычный день</button>
+      <button type="button" data-wed="1" aria-pressed="false">Среда</button>
+    </div>
+    <div class="track" id="track" style="--from:.33333">
+      <div class="line"></div><div class="hours"></div>
+      <input type="range" id="time" min="0" max="24" step="0.25" value="10" aria-label="Время дня">
+      <span class="mark a" id="from">8:00</span><span class="mark b">20:00</span>
+    </div>
+    <button type="button" class="now" id="now">Сейчас</button>
+  </div>
+</section>
+
+<section class="roast">
+  <div>
+    <h2>По средам хозяин жарит зёрна прямо при гостях</h2>
+    <p>Зерно приходит зелёным и пахнет травой. Дальше всё решают огонь и момент, когда остановиться. Попробуйте поймать его сами.</p>
+    <button type="button" class="hold" id="hold">Держите, чтобы жарить</button>
+    <p class="say" id="say" aria-live="polite">Отпустите кнопку, когда решите, что готово.</p>
+  </div>
+  <div class="pan" id="pan">
+    <svg viewBox="-210 -190 420 380" aria-hidden="true">
+      <g id="bean">
+        <g transform="rotate(-24)">
+          <ellipse id="skin" rx="178" ry="124" fill="#8c9f68"/>
+          <path d="M-150-60C-104-118 60-132 128-66" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="16" stroke-linecap="round"/>
+          <path id="crease" d="M-176 4C-104-44-52-26 0 2S108 46 176-2" fill="none" stroke="#17342d" stroke-opacity=".6" stroke-width="13" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="menu">
+  <h2>Что взять в окне</h2>
+  <div class="sill">
+    <button type="button" class="item" data-n="Фильтр" data-p="220">
+      <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <path d="M48 60H152L140 200H60Z" fill="#fff6e0"/><path d="M53 104H147L142 158H58Z" fill="#17342d"/>
+        <path d="M40 46H160V62H40Z" fill="#17342d"/><path d="M52 34H148L152 46H48Z" fill="#17342d"/>
+        <ellipse cx="100" cy="131" rx="21" ry="15" transform="rotate(-24 100 131)" fill="#ffd27a"/><path d="M81 137C92 123 106 141 119 125" fill="none" stroke="#17342d" stroke-width="4"/>
+      </svg>
+      <span class="name">Фильтр</span><span class="price">220 ₽</span><span class="count"></span>
+    </button>
+    <button type="button" class="item" data-n="Капучино" data-p="260">
+      <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <path d="M144 112C192 104 190 164 134 160" fill="none" stroke="#d2402b" stroke-width="14"/>
+        <path d="M34 98H154C154 156 132 186 94 186S34 156 34 98Z" fill="#d2402b"/>
+        <path d="M34 100C34 70 62 78 72 68C86 54 108 58 116 70C132 66 154 78 154 100Z" fill="#fff6e0"/>
+        <path d="M66 90C78 80 88 96 100 86S122 92 130 86" fill="none" stroke="#a8652f" stroke-width="6" stroke-linecap="round"/>
+        <path d="M14 184H174C168 196 156 200 146 200H42C32 200 20 196 14 184Z" fill="#17342d"/>
+      </svg>
+      <span class="name">Капучино</span><span class="price">260 ₽</span><span class="count"></span>
+    </button>
+    <button type="button" class="item" data-n="Булочка с кардамоном" data-p="180">
+      <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <path d="M16 162C6 118 46 78 100 78S194 118 184 162C182 192 160 200 100 200S18 192 16 162Z" fill="#a8652f"/>
+        <g fill="none" stroke="#e09a4c" stroke-width="19" stroke-linecap="round"><path d="M30 168C40 120 80 98 124 100"/><path d="M58 184C64 146 100 122 152 124"/><path d="M96 188C104 164 134 148 172 152"/></g>
+        <path d="M70 110C96 76 134 92 124 124C116 146 82 142 70 110Z" fill="#e09a4c"/><path d="M84 114C96 98 114 102 112 118" fill="none" stroke="#a8652f" stroke-width="6" stroke-linecap="round"/>
+        <g fill="#17342d"><circle cx="54" cy="136" r="4"/><circle cx="98" cy="92" r="3.5"/><circle cx="140" cy="112" r="4"/><circle cx="90" cy="160" r="4"/><circle cx="146" cy="162" r="4"/><circle cx="118" cy="140" r="3.5"/></g>
+      </svg>
+      <span class="name">Булочка с кардамоном</span><span class="price">180 ₽</span><span class="count"></span>
+    </button>
+  </div>
+  <div class="sum"><span id="sum" aria-live="polite">Нажмите на то, что хочется, и увидите сумму.</span><button type="button" id="clear" hidden>Убрать всё</button></div>
+</section>
+</main>
+
+<footer class="bye">
+  <div>
+    <p class="big" style="font-size:clamp(32px,4.4vw,64px);max-width:15em">К нам ходят соседи с собаками и студенты. Заходите и вы.</p>
+    <dl><dt>Каждый день</dt><dd>8:00–20:00</dd><dt>В среду</dt><dd>12:00–20:00</dd></dl>
+  </div>
+  <svg viewBox="-30 -128 146 128" aria-hidden="true"><use href="#dog"/></svg>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2,'0')).join('');
+// цвет или число между опорными точками
+function along(keys, x){
+  let i = keys.findIndex(k => k[0] >= x);
+  if (i < 0) return keys[keys.length-1][1];
+  if (i === 0) return keys[0][1];
+  const [a,A] = keys[i-1], [b,B] = keys[i], t = (x-a)/(b-a);
+  return typeof A === 'number' ? A+(B-A)*t : hex(rgb(A).map((v,j) => v+(rgb(B)[j]-v)*t));
+}
+const lum = h => { const [r,g,b] = rgb(h).map(v => (v/=255) <= .03928 ? v/12.92 : ((v+.055)/1.055)**2.4); return .2126*r+.7152*g+.0722*b; };
+
+/* ----- двор ----- */
+const WALL = [[0,'#232b47'],[5.5,'#2a3152'],[6.5,'#4d4465'],[6.75,'#d38f73'],[9.5,'#e8b34b'],[15.5,'#ecb040'],[18.25,'#d98748'],[18.5,'#574a68'],[21,'#232b47'],[24,'#232b47']];
+const SUN  = [[0,0],[6,0],[8.5,1],[16.5,1],[18.75,0],[24,0]];
+const GLOW = [[0,1],[6,1],[8,0],[17,0],[19,1],[24,1]];
+const yard = $('yard'), time = $('time');
+let wed = false, live = true;
+const fmt = h => { h %= 24; return Math.floor(h) + ':' + String(Math.round(h%1*60)).padStart(2,'0'); };
+
+function draw(){
+  const h = +time.value, from = wed ? 12 : 8, open = h >= from && h < 20;
+  const wall = along(WALL,h), s = yard.style;
+  s.setProperty('--wall', wall);
+  s.setProperty('--ink', lum(wall) > .2 ? '#17342d' : '#fff6e0');
+  s.setProperty('--sun', along(SUN,h));
+  s.setProperty('--glow', along(GLOW,h));
+  s.setProperty('--beam', (h-13)*5 + 'vw');
+  s.setProperty('--skew', (13-h)*6 + 'deg');
+  yard.classList.toggle('open', open);
+  document.querySelectorAll('.crowd').forEach(e => e.classList.toggle('off', !open));
+  $('student').classList.toggle('off', !(open && h >= 9.5));
+  $('bench').classList.toggle('off', !(open && h >= 12));
+  $('smoke').classList.toggle('off', !(open && wed));
+  $('track').style.setProperty('--from', from/24);
+  $('from').textContent = from + ':00';
+  document.querySelectorAll('.days button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.wed === '1') === wed)));
+  $('now').hidden = live;
+  const when = live ? 'Сейчас ' + fmt(h) : fmt(h);
+  time.setAttribute('aria-valuetext', fmt(h) + (open ? ', открыто' : ', закрыто'));
+  let text;
+  if (open) text = wed ? `${when}. Открыто до 20:00, сегодня жарим зёрна.` : `${when}. Открыто до 20:00.`;
+  else if (h < from) text = wed ? `${when}. Ещё закрыто: в среду открываемся в 12:00.` : `${when}. Ещё закрыто, откроемся в 8:00.`;
+  else text = `${when}. Уже закрыто. ` + (live && new Date().getDay() === 2 ? 'Завтра среда, откроемся в 12:00.' : wed || live ? 'Завтра откроемся в 8:00.' : 'Открываемся в 8:00, в среду в 12:00.');
+  if ($('state').textContent !== text) $('state').textContent = text;
+}
+function toNow(){
+  const d = new Date();
+  live = true; wed = d.getDay() === 3;
+  time.step = 'any'; time.value = d.getHours() + d.getMinutes()/60;
+  draw();
+}
+time.addEventListener('pointerdown', () => { time.step = .25; });
+time.addEventListener('keydown', () => { time.step = .25; });
+time.addEventListener('input', () => { live = false; draw(); });
+document.querySelectorAll('.days button').forEach(b => b.onclick = () => {
+  live = false; wed = b.dataset.wed === '1'; time.step = .25;
+  // показать день при открытом окне, а не пустой двор
+  if (+time.value < (wed ? 12 : 8) || +time.value >= 20) time.value = wed ? 14 : 10;
+  draw();
+});
+$('now').onclick = () => { toNow(); time.focus({preventScroll:true}); };
+setInterval(() => live && toNow(), 30000);
+
+let leaves = '';
+for (let i = 0; i < 46; i++){
+  const a = i*2.4, r = 24*Math.sqrt(i);
+  leaves += `<ellipse cx="${(560+Math.cos(a)*r*1.5).toFixed(0)}" cy="${(70+Math.sin(a)*r).toFixed(0)}" rx="25" ry="12" transform="rotate(${i*47%180} ${(560+Math.cos(a)*r*1.5).toFixed(0)} ${(70+Math.sin(a)*r).toFixed(0)})"/>`;
+}
+$('leaves').innerHTML = leaves;
+toNow();
+
+/* ----- обжарка ----- */
+const SKIN = [[0,'#8c9f68'],[.28,'#d2ae55'],[.5,'#a8652f'],[.72,'#6b3a1e'],[1,'#1e1512']];
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const hold = $('hold');
+let heat = 0, raf = 0, last = 0, popAt = 0, said = '';
+const say = t => { if (t !== said) $('say').textContent = said = t; };
+function paint(){
+  $('skin').setAttribute('fill', along(SKIN, heat));
+  $('crease').setAttribute('stroke-width', 13 + heat*13);
+  const crack = !calm && raf && heat > .5 && heat < .66 ? 5 : 0, r = () => (Math.random()-.5)*crack;
+  $('bean').setAttribute('transform', `translate(${r()} ${r()}) scale(${.8 + Math.min(heat,.8)*.28})`);
+}
+function pop(t){
+  const e = document.createElement('span');
+  e.className = 'pop'; e.textContent = 'щёлк'; e.setAttribute('aria-hidden','true');
+  e.style.left = 8 + Math.random()*68 + '%'; e.style.top = 4 + Math.random()*72 + '%';
+  $('pan').append(e); setTimeout(() => e.remove(), 700); popAt = t + 170;
+}
+function burn(t){
+  heat = Math.min(1, heat + Math.min(t-last, 60)/7000); last = t;
+  if (heat > .5 && heat < .66 && t > popAt && !calm) pop(t);
+  say(heat < .2 ? 'Зелёное. Пахнет травой.' : heat < .42 ? 'Желтеет. Пахнет уже хлебом.' : heat < .5 ? 'Коричневеет.' : heat < .66 ? 'Первый треск! Зерно щёлкает, как попкорн.' : heat < .82 ? 'Темнеет быстро.' : 'Дымит!');
+  raf = requestAnimationFrame(burn); paint();
+  if (heat >= 1) stop();
+}
+function start(){
+  if (raf) return;
+  heat = 0; last = performance.now(); hold.classList.add('down'); hold.textContent = 'Жарится…';
+  raf = requestAnimationFrame(burn);
+}
+function stop(){
+  if (!raf) return;
+  cancelAnimationFrame(raf); raf = 0; paint();
+  hold.classList.remove('down'); hold.textContent = 'Пожарить ещё раз';
+  say(heat < .2 ? 'Почти сырое. Нужно держать кнопку дольше, до треска.'
+    : heat < .5 ? 'Рановато: такой кофе выйдет кислым и травянистым. Дождитесь треска.'
+    : heat < .74 ? 'Поймали! А как это звучит и пахнет вживую, узнаете в среду с 12.'
+    : heat < .9 ? 'Темновато, будет горчить. Отпускайте чуть раньше.'
+    : 'Уголёк. Бывает. В среду с 12 покажем, как надо.');
+}
+hold.addEventListener('pointerdown', e => { if (e.button) return; hold.setPointerCapture(e.pointerId); start(); });
+['pointerup','pointercancel','lostpointercapture','blur'].forEach(n => hold.addEventListener(n, stop));
+hold.addEventListener('contextmenu', e => e.preventDefault());
+hold.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if (!e.repeat) start(); } });
+hold.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); });
+paint();
+
+/* ----- окно на вынос ----- */
+const items = [...document.querySelectorAll('.item')], take = items.map(() => 0);
+function count(){
+  items.forEach((b,i) => b.querySelector('.count').textContent = take[i] || '');
+  const total = items.reduce((s,b,i) => s + take[i]*b.dataset.p, 0);
+  const list = items.map((b,i) => take[i] ? b.dataset.n.toLowerCase() + (take[i] > 1 ? ' × ' + take[i] : '') : '').filter(Boolean).join(', ');
+  $('sum').innerHTML = total ? `${list[0].toUpperCase() + list.slice(1)}: <b>${total.toLocaleString('ru-RU')} ₽</b>` : 'Нажмите на то, что хочется, и увидите сумму.';
+  $('clear').hidden = !total;
+}
+items.forEach((b,i) => b.onclick = () => { take[i]++; count(); });
+$('clear').onclick = () => { take.fill(0); count(); items[0].focus({preventScroll:true}); };
+</script>
+</body>
+</html>

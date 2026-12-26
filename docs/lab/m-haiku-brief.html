@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Барбершоп — онлайн-запись</title>
+<style>
+:root{--bg:#0c0b0f;--card:#17161c;--card2:#101015;--line:#2b2a33;--gold:#d4a84b;--gold2:#f6d98a;--text:#f4f1ea;--muted:#8e8b96;--ok:#4fbf82;--bad:#e8635f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(900px 500px at 50% -180px,#3a2a10 0%,transparent 70%),var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(212,168,75,.03) 22px 23px);z-index:0}
+.wrap{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:18px 14px 70px}
+header{text-align:center;padding:22px 0 18px}
+.badge{display:inline-block;font-size:11px;letter-spacing:.32em;color:var(--gold);text-transform:uppercase;border:1px solid rgba(212,168,75,.35);padding:6px 12px;border-radius:999px}
+h1{font-size:34px;line-height:1.1;margin:14px 0 6px;font-weight:900;background:linear-gradient(95deg,var(--gold2),var(--gold) 60%,#b8862e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.hours{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--muted)}
+.hours span{background:#1b1a21;border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.card{background:linear-gradient(180deg,#1a1920,var(--card));border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.step{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin:0 0 12px}
+.num{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1407;display:grid;place-items:center;font-size:13px;font-weight:900}
+.done .num{background:var(--ok);color:#06210f}
+.hint{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400;max-width:55%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opts{display:grid;gap:8px}
+.opt{width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:16px;padding:13px 14px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:transform .15s,border-color .2s,background .2s}
+.opt:active{transform:scale(.98)}
+.opt:hover{border-color:#5a4c2a}
+.opt.sel{border-color:var(--gold);background:linear-gradient(135deg,#2c2312,#15130d);box-shadow:0 0 0 1px var(--gold) inset,0 6px 18px rgba(212,168,75,.12)}
+.opt .t{font-weight:700;font-size:15px}
+.opt .d{display:block;color:var(--muted);font-size:12px;margin-top:3px;font-weight:400}
+.price{font-weight:800;color:var(--gold2);white-space:nowrap;text-align:right;font-size:15px}
+.old{text-decoration:line-through;color:var(--muted);font-weight:400;font-size:12px;margin-right:6px}
+.tag{display:inline-block;font-size:10px;background:rgba(79,191,130,.15);color:var(--ok);border:1px solid rgba(79,191,130,.4);padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle;font-weight:700}
+.dates{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.dates::-webkit-scrollbar{display:none}
+.dt{flex:0 0 58px;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:16px;padding:10px 0;font:inherit;cursor:pointer;text-align:center;transition:.2s}
+.dt .w{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.dt .n{display:block;font-size:20px;font-weight:800;margin:3px 0 1px}
+.dt .m{display:block;font-size:11px;color:var(--muted)}
+.dt.sel{border-color:var(--gold);background:linear-gradient(160deg,#3a2c12,#1a160c);box-shadow:0 6px 16px rgba(212,168,75,.15)}
+.dt.sel .w,.dt.sel .m{color:var(--gold2)}
+.dt:disabled{opacity:.35;cursor:not-allowed}
+.dt .p{display:block;font-size:10px;color:var(--ok);margin-top:3px;font-weight:700}
+.times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tm{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 0;font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:.2s}
+.tm:hover{border-color:#5a4c2a}
+.tm.sel{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1407;border-color:transparent;box-shadow:0 6px 16px rgba(212,168,75,.25)}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:14px 6px;border:1px dashed var(--line);border-radius:14px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+input{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:13px 14px;font:inherit;font-size:16px;outline:none;transition:border-color .2s}
+input:focus{border-color:var(--gold)}
+.summary{background:#100f14;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;font-size:14px;line-height:1.7}
+.summary b{color:var(--gold2)}
+.btn{width:100%;border:0;border-radius:16px;padding:16px;font:inherit;font-size:17px;font-weight:900;color:#1a1407;background:linear-gradient(135deg,var(--gold2),var(--gold));cursor:pointer;box-shadow:0 10px 24px rgba(212,168,75,.25);transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--bad);border:1px solid rgba(232,99,95,.45);box-shadow:none;font-size:14px;padding:10px;font-weight:700;width:auto}
+.err{color:var(--bad);font-size:13px;margin-top:10px;min-height:0}
+.bk{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bk .t{font-weight:700}
+.bk .d{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+.bk .when{font-size:15px;font-weight:800;color:var(--gold2)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#1f1d25;border:1px solid var(--line);padding:13px 18px;border-radius:14px;font-size:14px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);z-index:9;max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:rgba(79,191,130,.5)}
+.toast.bad{border-color:rgba(232,99,95,.5)}
+.ok-card{text-align:center;border-color:rgba(79,191,130,.45)}
+.ok-card .big{font-size:44px;line-height:1}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">Barbershop · онлайн-запись</span>
+    <h1>Запишись за минуту</h1>
+    <p class="sub">Выбери услугу, мастера, день и время</p>
+    <div class="hours"><span>Ежедневно 10:00–20:00</span><span>Перерыв 14:00–15:00</span><span>По вторникам −10%*</span></div>
+  </header>
+
+  <div id="app"></div>
+
+  <div class="foot">* скидка 10% по вторникам на все услуги, кроме детской стрижки</div>
+</div>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Данные салона ----------
+  var KEY = 'salon_bookings_v1';
+  // wd: дни недели мастера (0 = воскресенье, 1 = понедельник, ... 6 = суббота)
+  var MASTERS = [
+    { name: 'Тимур', days: [2, 3, 4, 5, 6], schedule: 'вт–сб' },
+    { name: 'Лена', days: [4, 5, 6, 0, 1], schedule: 'чт–пн' }
+  ];
+  var SERVICES = [
+    { name: 'Стрижка', dur: 45, price: 1500 },
+    { name: 'Борода', dur: 30, price: 900 },
+    { name: 'Стрижка и борода', dur: 75, price: 2200 },
+    { name: 'Детская стрижка', dur: 30, price: 1000, kids: true }
+  ];
+  var OPEN = 10 * 60, CLOSE = 20 * 60;        // 10:00 и 20:00 в минутах
+  var BREAK_S = 14 * 60, BREAK_E = 15 * 60;   // перерыв 14:00–15:00
+  var CLEAN = 10;                             // уборка после клиента, минут
+  var STEP = 15;                              // шаг времени начала, минут
+  var MIN_LEAD = 2 * 60 * 60 * 1000;          // записаться не позже чем за 2 часа
+  var CANCEL_LEAD = 3 * 60 * 60 * 1000;       // отменить не позже чем за 3 часа
+  var MAX_DAYS = 14;                          // не дальше чем на 14 дней вперёд
+  var MAX_ACTIVE = 2;                         // записей на один телефон
+  var TUESDAY = 2;
+
+  // ---------- Утилиты дат ----------
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function parseDate(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var p = s.split('-').map(Number);
+    var dt = new Date(p[0], p[1] - 1, p[2]);
+    if (dt.getFullYear() !== p[0] || dt.getMonth() !== p[1] - 1 || dt.getDate() !== p[2]) return null;
+    return { y: p[0], m: p[1], d: p[2], wd: dt.getDay(), num: Date.UTC(p[0], p[1] - 1, p[2]) / 864e5 };
+  }
+  function dateStr(dt) { return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()); }
+  function todayStr() { return dateStr(new Date()); }
+  function todayNum() { return parseDate(todayStr()).num; }
+  function toMin(t) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ''));
+    return m ? (+m[1]) * 60 + (+m[2]) : NaN;
+  }
+  function fmt(min) { return pad(Math.floor(min / 60)) + ':' + pad(min % 60); }
+  function startMs(date, min) {
+    var p = parseDate(date);
+    return new Date(p.y, p.m - 1, p.d, Math.floor(min / 60), min % 60).getTime();
+  }
+
+  // ---------- Хранилище ----------
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; }
+  }
+  function save(arr) { localStorage.setItem(KEY, JSON.stringify(arr)); }
+  function findMaster(n) { for (var i = 0; i < MASTERS.length; i++) if (MASTERS[i].name === n) return MASTERS[i]; return null; }
+  function findService(n) { for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].name === n) return SERVICES[i]; return null; }
+  function bookingStart(b) { return startMs(b.date, toMin(b.time)); }
+  function isActive(b, now) { return !b.cancelled && bookingStart(b) > now; }
+  function listActive(now) { return load().filter(function (b) { return isActive(b, now); }); }
+
+  // ---------- Правила ----------
+  function priceOf(service, date) {
+    var s = findService(service);
+    if (!s) return NaN;
+    var p = parseDate(date);
+    if (p && p.wd === TUESDAY && !s.kids) return Math.round(s.price * 0.9);
+    return s.price;
+  }
+
+  function slots(master, service, date, now) {
+    if (now == null) now = Date.now();
+    var m = findMaster(master), s = findService(service), p = parseDate(date);
+    if (!m || !s || !p) return [];
+    var diff = p.num - todayNum();
+    if (diff < 0 || diff > MAX_DAYS) return [];
+    if (m.days.indexOf(p.wd) === -1) return [];
+    var booked = load().filter(function (b) {
+      return !b.cancelled && b.master === master && b.date === date;
+    });
+    var out = [];
+    for (var t = OPEN; t + s.dur <= CLOSE; t += STEP) {
+      var e = t + s.dur;
+      // услуга целиком до перерыва или после него
+      if (!(e <= BREAK_S || t >= BREAK_E)) continue;
+      // не позже чем за 2 часа
+      if (startMs(date, t) - now < MIN_LEAD) continue;
+      // занятость мастера: услуга + уборка
+      var ne = e + CLEAN, clash = false;
+      for (var i = 0; i < booked.length; i++) {
+        var bs = toMin(booked[i].time);
+        var sv = findService(booked[i].service);
+        var be = bs + sv.dur + CLEAN;
+        if (t < be && bs < ne) { clash = true; break; }
+      }
+      if (!clash) out.push(fmt(t));
+    }
+    return out;
+  }
+
+  function normPhone(p) {
+    var d = String(p || '').replace(/\D/g, '');
+    if (d.length === 10) d = '7' + d;
+    else if (d.length === 11 && d.charAt(0) === '8') d = '7' + d.slice(1);
+    return (d.length === 11 && d.charAt(0) === '7') ? d : null;
+  }
+
+  function book(o, now) {
+    if (now == null) now = Date.now();
+    o = o || {};
+    var m = findMaster(o.master), s = findService(o.service), p = parseDate(o.date);
+    if (!m) return { ok: false, error: 'Выберите мастера' };
+    if (!s) return { ok: false, error: 'Выберите услугу' };
+    if (!p) return { ok: false, error: 'Некорректная дата' };
+    var diff = p.num - todayNum();
+    if (diff < 0) return { ok: false, error: 'Эта дата уже прошла' };
+    if (diff > MAX_DAYS) return { ok: false, error: 'Записаться можно не дальше чем на 14 дней вперёд' };
+    var name = String(o.name || '').trim();
+    if (!name) return { ok: false, error: 'Укажите имя' };
+    var phone = normPhone(o.phone);
+    if (!phone) return { ok: false, error: 'Укажите телефон, например +7 999 123-45-67' };
+    var tm = toMin(o.time);
+    if (isNaN(tm)) return { ok: false, error: 'Выберите время' };
+    if (startMs(o.date, tm) - now < MIN_LEAD) return { ok: false, error: 'Записаться можно не позже чем за 2 часа до начала' };
+    if (slots(o.master, o.service, o.date, now).indexOf(fmt(tm)) === -1) {
+      return { ok: false, error: 'Это время уже занято или недоступно' };
+    }
+    var all = load();
+    var active = all.filter(function (b) { return b.phone === phone && isActive(b, now); });
+    if (active.length >= MAX_ACTIVE) return { ok: false, error: 'На один номер можно иметь не больше двух действующих записей' };
+    var id = 'b' + now.toString(36) + Math.random().toString(36).slice(2, 7);
+    all.push({
+      id: id, master: o.master, service: o.service, date: o.date, time: fmt(tm),
+      name: name, phone: phone, price: priceOf(o.service, o.date),
+      cancelled: false, createdAt: now
+    });
+    save(all);
+    return { ok: true, id: id };
+  }
+
+  function cancel(id, now) {
+    if (now == null) now = Date.now();
+    var all = load();
+    var b = null;
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) b = all[i];
+    if (!b || b.cancelled) return { ok: false, error: 'Запись не найдена' };
+    if (bookingStart(b) - now < CANCEL_LEAD) return { ok: false, error: 'Отменить можно не позже чем за 3 часа до начала' };
+    b.cancelled = true;
+    save(all);
+    return { ok: true };
+  }
+
+  // Публичный API для проверки
+  window.salon = {
+    masters: MASTERS.map(function (m) { return m.name; }),
+    services: SERVICES.map(function (s) { return s.name; }),
+    slots: function (master, service, date) { return slots(master, service, date); },
+    price: function (service, date) { return priceOf(service, date); },
+    book: function (o) { return book(o); },
+    cancel: function (id) { return cancel(id); },
+    list: function () { return listActive(Date.now()); }
+  };
+
+  // ---------- Интерфейс ----------
+  if (typeof document === 'undefined' || !document.getElementById('app')) return;
+
+  var app = document.getElementById('app');
+  var toastEl = document.getElementById('toast');
+  var WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  var MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  var st = { service: null, master: null, date: null, time: null, name: '', phone: '' };
+  var msg = '';
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function rub(n) { return n.toLocaleString('ru-RU').replace(/\u00a0/g, ' ') + ' ₽'; }
+  function dateList() {
+    var t = parseDate(todayStr()), out = [];
+    for (var i = 0; i <= MAX_DAYS; i++) {
+      var dt = new Date(t.y, t.m - 1, t.d + i);
+      out.push({ s: dateStr(dt), wd: dt.getDay(), day: dt.getDate(), mon: MON[dt.getMonth()] });
+    }
+    return out;
+  }
+  function card(num, title, body, opts) {
+    opts = opts || {};
+    var cls = 'card' + (opts.done ? ' done' : '') + (opts.extra ? ' ' + opts.extra : '');
+    var head = '<div class="step"><span class="num">' + (opts.done ? '✓' : num) + '</span>' + esc(title) +
+      (opts.hint ? '<span class="hint">' + esc(opts.hint) + '</span>' : '') + '</div>';
+    return '<section class="' + cls + '">' + head + body + '</section>';
+  }
+
+  function render() {
+    var html = '';
+    var svc = findService(st.service), mst = findMaster(st.master);
+    var dateInfo = parseDate(st.date);
+
+    // 1. Услуга
+    var s1 = SERVICES.map(function (s) {
+      var sel = st.service === s.name ? ' sel' : '';
+      var discount = dateInfo && dateInfo.wd === TUESDAY && !s.kids;
+      var priceHtml = discount
+        ? '<span class="old">' + rub(s.price) + '</span>' + rub(Math.round(s.price * 0.9)) + '<span class="tag">−10%</span>'
+        : rub(s.price);
+      return '<button class="opt' + sel + '" data-act="svc" data-v="' + esc(s.name) + '">' +
+        '<span><span class="t">' + esc(s.name) + '</span><span class="d">' + s.dur + ' мин</span></span>' +
+        '<span class="price">' + priceHtml + '</span></button>';
+    }).join('');
+    html += card(1, 'Услуга', '<div class="opts">' + s1 + '</div>', { done: !!svc, hint: svc ? svc.name : '' });
+
+    // 2. Мастер
+    if (svc) {
+      var s2 = MASTERS.map(function (m) {
+        var sel = st.master === m.name ? ' sel' : '';
+        return '<button class="opt' + sel + '" data-act="master" data-v="' + esc(m.name) + '">' +
+          '<span><span class="t">' + esc(m.name) + '</span><span class="d">работает ' + m.schedule + '</span></span>' +
+          '<span class="price">→</span></button>';
+      }).join('');
+      html += card(2, 'Мастер', '<div class="opts">' + s2 + '</div>', { done: !!mst, hint: mst ? mst.name : '' });
+    }
+
+    // 3. День
+    if (svc && mst) {
+      var days = dateList().map(function (d) {
+        var works = mst.days.indexOf(d.wd) !== -1;
+        var sel = st.date === d.s ? ' sel' : '';
+        var promo = d.wd === TUESDAY && !svc.kids ? '<span class="p">−10%</span>' : '';
+        return '<button class="dt' + sel + '" data-act="date" data-v="' + d.s + '"' + (works ? '' : ' disabled') + '>' +
+          '<span class="w">' + WD[d.wd] + '</span><span class="n">' + d.day + '</span><span class="m">' + d.mon + '</span>' + promo + '</button>';
+      }).join('');
+      html += card(3, 'День', '<div class="dates">' + days + '</div>', { done: !!st.date, hint: st.date ? formatDay(st.date) : '' });
+    }
+
+    // 4. Время
+    if (svc && mst && st.date) {
+      var list = slots(st.master, st.service, st.date);
+      var body;
+      if (!list.length) {
+        body = '<div class="empty">На этот день свободного времени нет. Выберите другую дату.</div>';
+      } else {
+        body = '<div class="times">' + list.map(function (t) {
+          return '<button class="tm' + (st.time === t ? ' sel' : '') + '" data-act="time" data-v="' + t + '">' + t + '</button>';
+        }).join('') + '</div>';
+      }
+      html += card(4, 'Время', body, { done: !!st.time, hint: st.time || '' });
+    }
+
+    // 5. Контакты и подтверждение
+    if (svc && mst && st.date && st.time) {
+      var price = priceOf(st.service, st.date);
+      var base = svc.price;
+      var priceLine = price !== base
+        ? '<b>' + rub(price) + '</b> <span class="old">' + rub(base) + '</span> <span class="tag">вторник −10%</span>'
+        : '<b>' + rub(price) + '</b>';
+      html += card(5, 'Ваши данные',
+        '<label for="nm">Имя</label><input id="nm" data-f="name" autocomplete="given-name" placeholder="Как к вам обращаться" value="' + esc(st.name) + '">' +
+        '<label for="ph">Телефон</label><input id="ph" data-f="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 999 123-45-67" value="' + esc(st.phone) + '">' +
+        '<div class="summary">' + esc(svc.name) + ' · ' + svc.dur + ' мин<br>' +
+        esc(st.master) + ' · ' + formatDay(st.date) + ' в <b>' + st.time + '</b><br>К оплате: ' + priceLine + '</div>' +
+        '<button class="btn" data-act="book">Записаться</button>' +
+        (msg ? '<div class="err">' + esc(msg) + '</div>' : ''));
+    }
+
+    // Мои записи
+    var mine = listActive(Date.now());
+    if (mine.length) {
+      var rows = mine.map(function (b) {
+        var canCancel = bookingStart(b) - Date.now() >= CANCEL_LEAD;
+        return '<div class="bk"><div><div class="t">' + esc(b.service) + ' · ' + esc(b.master) + '</div>' +
+          '<div class="d">' + esc(b.name) + ' · ' + formatDay(b.date) + '</div>' +
+          '<div class="when">' + b.time + '</div></div>' +
+          (canCancel
+            ? '<button class="btn ghost" data-act="cancel" data-v="' + esc(b.id) + '">Отменить</button>'
+            : '<span class="d">отмена недоступна</span>') + '</div>';
+      }).join('');
+      html += card(0, 'Мои записи', rows, { extra: '' });
+    }
+
+    app.innerHTML = html + (svc ? '' : '');
+    var nm = document.getElementById('nm');
+    if (nm && st.date && st.time) { /* значения держим в состоянии */ }
+  }
+
+  function formatDay(s) {
+    var p = parseDate(s);
+    if (!p) return s;
+    var dt = new Date(p.y, p.m - 1, p.d);
+    return dt.getDate() + ' ' + MON[dt.getMonth()] + ' (' + WD[dt.getDay()] + ')';
+  }
+
+  function toast(text, ok) {
+    toastEl.textContent = text;
+    toastEl.className = 'toast show ' + (ok ? 'ok' : 'bad');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.className = 'toast'; }, 3200);
+  }
+
+  app.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
+    msg = '';
+    if (act === 'svc') { st.service = v; st.master = null; st.date = null; st.time = null; }
+    else if (act === 'master') { st.master = v; st.date = null; st.time = null; }
+    else if (act === 'date') { st.date = v; st.time = null; }
+    else if (act === 'time') { st.time = v; }
+    else if (act === 'cancel') {
+      var r = window.salon.cancel(v);
+      toast(r.ok ? 'Запись отменена' : r.error, r.ok);
+      render();
+      return;
+    }
+    else if (act === 'book') {
+      var r2 = window.salon.book({
+        master: st.master, service: st.service, date: st.date, time: st.time,
+        name: st.name, phone: st.phone
+      });
+      if (r2.ok) {
+        toast('Вы записаны! ' + st.time + ', ' + formatDay(st.date), true);
+        st.service = null; st.master = null; st.date = null; st.time = null; st.name = ''; st.phone = '';
+        msg = '';
+      } else {
+        msg = r2.error;
+        toast(r2.error, false);
+      }
+      render();
+      return;
+    }
+    render();
+    if (act === 'time' || act === 'date') window.scrollTo({ top: app.scrollHeight, behavior: 'smooth' });
+  });
+
+  app.addEventListener('input', function (ev) {
+    var f = ev.target.getAttribute('data-f');
+    if (f === 'name') st.name = ev.target.value;
+    if (f === 'phone') st.phone = ev.target.value;
+  });
+
+  render();
+  setInterval(render, 60 * 1000);
+})();
+</script>
+</body>
+</html>
