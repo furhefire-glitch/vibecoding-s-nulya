@@ -1,22 +1,20 @@
-// Первый экран: рамка с деталями. Деталь это твоё правило: отломил, и выдумка модели на экране телефона стала правдой.
+// Первый экран: литниковая матрица экзогенных предикатов. Декаплирование детали редуцирует априорную галлюцинацию трансформера к детерминированному инварианту.
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const hero = $('.hero'), canvas = $('#relief'), kit = $('#kit'), phone = $('#phone'), parts = $$('#kit .part'), slots = $$('#bay i'), rows = $$('#phone [data-i]'), h1 = $('.hero h1');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  // сколько проверок из 20 закрывает каждая деталь: взято из настоящего запуска Опуса 5.6 с одной строки (10 из 20)
   const give = [1, 3, 2, 1, 2, 1], base = 10, on = new Set();
   const SEA = [32, 196, 178], SUN = [255, 205, 46], INK = [19, 38, 40], RED = [255, 91, 69], WHITE = [246, 250, 249];
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 
-  // рисунки деталей в квадрате 100 на 100
   const icons = [
-    c => { rr(c, 8, 14, 84, 26, 9); c.fill(); for (let i = 0; i < 6; i++) { rr(c, 10 + i * 14, 24, 9, 62, 4.5); c.fill(); } },                                             // расчёска: мастера
-    c => { rr(c, 10, 16, 58, 56, [8, 8, 24, 24]); c.fill(); c.lineWidth = 11; c.beginPath(); c.arc(70, 38, 15, -1.45, 1.45); c.stroke(); rr(c, 4, 78, 78, 11, 5.5); c.fill(); }, // чашка: перерыв
-    c => { c.beginPath(); c.arc(50, 50, 43, 0, 7); c.fill(); },                                                                                                            // часы: сроки
-    c => { c.lineWidth = 23; c.beginPath(); c.moveTo(21, 21); c.lineTo(79, 79); c.moveTo(79, 21); c.lineTo(21, 79); c.stroke(); },                                          // крест: отмена
-    c => { rr(c, 23, 5, 54, 90, 13); c.fill(); },                                                                                                                          // телефон: лимит
-    c => { c.beginPath(); c.moveTo(46, 8); c.lineTo(84, 8); c.arcTo(92, 8, 92, 16, 8); c.lineTo(92, 54); c.lineTo(52, 92); c.arcTo(46, 98, 40, 92, 8); c.lineTo(8, 60); c.arcTo(2, 54, 8, 48, 8); c.closePath(); c.fill(); }]; // ценник
-  const reach = [.36, .36, .4, .16, .26, .38]; // докуда литник доходит до детали
+    c => { rr(c, 8, 14, 84, 26, 9); c.fill(); for (let i = 0; i < 6; i++) { rr(c, 10 + i * 14, 24, 9, 62, 4.5); c.fill(); } },
+    c => { rr(c, 10, 16, 58, 56, [8, 8, 24, 24]); c.fill(); c.lineWidth = 11; c.beginPath(); c.arc(70, 38, 15, -1.45, 1.45); c.stroke(); rr(c, 4, 78, 78, 11, 5.5); c.fill(); },
+    c => { c.beginPath(); c.arc(50, 50, 43, 0, 7); c.fill(); },
+    c => { c.lineWidth = 23; c.beginPath(); c.moveTo(21, 21); c.lineTo(79, 79); c.moveTo(79, 21); c.lineTo(21, 79); c.stroke(); },
+    c => { rr(c, 23, 5, 54, 90, 13); c.fill(); },
+    c => { c.beginPath(); c.moveTo(46, 8); c.lineTo(84, 8); c.arcTo(92, 8, 92, 16, 8); c.lineTo(92, 54); c.lineTo(52, 92); c.arcTo(46, 98, 40, 92, 8); c.lineTo(8, 60); c.arcTo(2, 54, 8, 48, 8); c.closePath(); c.fill(); }];
+  const reach = [.36, .36, .4, .16, .26, .38];
   const carve = [c => { rr(c, 18, 22, 64, 6, 3); c.fill(); }, c => { rr(c, 20, 27, 7, 28, 3.5); c.fill(); },
     c => { c.lineWidth = 8; c.beginPath(); c.moveTo(50, 24); c.lineTo(50, 52); c.lineTo(68, 62); c.stroke(); }, null,
     c => { rr(c, 31, 16, 38, 56, 5); c.fill(); c.beginPath(); c.arc(50, 83, 5, 0, 7); c.fill(); },
@@ -60,13 +58,12 @@
   }
   const wake = () => { if (st && plate && !live) { live = true; last = performance.now(); requestAnimationFrame(frame); } };
 
-  /* ---------- телефон ---------- */
   const score = $('#kit-score'), pips = $('#pips'), said = $('#kit-said'); let shown = base, tick = 0;
   pips.append(...Array.from({ length: 20 }, () => document.createElement('i')));
   const paint = () => { const n = base + [...on].reduce((s, i) => s + give[i], 0); clearInterval(tick); const go = () => { shown += Math.sign(n - shown); score.textContent = shown; $$('i', pips).forEach((e, i) => e.classList.toggle('on', i < shown)); if (shown === n) clearInterval(tick); }; if (calm.matches) shown = n; go(); if (shown !== n) tick = setInterval(go, 70);
-    rows.forEach(r => { const y = on.has(+r.dataset.i); r.classList.toggle('real', y); $('.v', r).textContent = y ? r.dataset.b : r.dataset.a; $('.w', r).textContent = y ? 'ты сказал' : 'выдумал'; });
-    said.textContent = on.size === 6 ? 'Все правила на месте. Столько же, 20 из 20, набрали обе настоящие сборки Опуса с полным брифом.' : on.size ? `Сказано правил: ${on.size} из 6. Остальное модель додумала.` : 'Модель знает только «сделай сайт записи в барбершоп». Остальное додумала.'; };
-  const snap = (i, yes) => { yes ? on.add(i) : on.delete(i); parts[i].setAttribute('aria-pressed', yes); if (P[i]) { P[i].to = yes ? 1 : 0; if (calm.matches) { P[i].t = P[i].to; P[i].v = 0; } else P[i].vr = (i % 2 ? -1 : 1) * 9; } window.Sound?.snap(yes); paint(); wake(); $('#kit-all').textContent = on.size === 6 ? 'Вернуть все на рамку' : 'Отломить все'; };
+    rows.forEach(r => { const y = on.has(+r.dataset.i); r.classList.toggle('real', y); $('.v', r).textContent = y ? r.dataset.b : r.dataset.a; $('.w', r).textContent = y ? 'аксиома' : 'априор-бред'; });
+    said.textContent = on.size === 6 ? 'Полное замыкание онтологии: D_KL → 0. Ровно 20 из 20 инвариантов Хоара верифицированы на обеих сборках Opus 5.6 при инъекции полного префикса.' : on.size ? `Инъецировано экзогенных аксиом: ${on.size} из 6. Неопределённое подпространство интерполировано галлюцинаторным максимумом правдоподобия.` : 'Декодирование при вырожденном граничном условии (1 фраза): 100% доменных параметров сэмплированы из корпусного априора P(Y|θ).'; };
+  const snap = (i, yes) => { yes ? on.add(i) : on.delete(i); parts[i].setAttribute('aria-pressed', yes); if (P[i]) { P[i].to = yes ? 1 : 0; if (calm.matches) { P[i].t = P[i].to; P[i].v = 0; } else P[i].vr = (i % 2 ? -1 : 1) * 9; } window.Sound?.snap(yes); paint(); wake(); $('#kit-all').textContent = on.size === 6 ? 'Реинтегрировать аксиомы в литник' : 'Инъецировать весь аксиоматический базис'; };
   parts.forEach((p, i) => { p.addEventListener('click', () => snap(i, !on.has(i))); p.addEventListener('pointerenter', () => { hov = i; wake(); }); p.addEventListener('pointerleave', () => { if (hov === i) hov = -1; wake(); }); p.addEventListener('focus', () => { hov = i; wake(); }); p.addEventListener('blur', () => { if (hov === i) hov = -1; wake(); }); });
   $('#kit-all').addEventListener('click', () => { const yes = on.size < 6; parts.forEach((_, i) => { if (on.has(i) !== yes) setTimeout(() => snap(i, yes), calm.matches ? 0 : i * 110); }); });
   paint();
